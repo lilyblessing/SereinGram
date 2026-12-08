@@ -47,7 +47,8 @@ void MaybeArchiveNonContact(not_null<History*> history) {
 		[=] {
 			auto list = raw.split(u',', Qt::SkipEmptyParts);
 			list.push_back(id);
-			options.Set(kArchivedNonContacts, list.join(u','));
+			ForAccount(&history->session()).Set(
+				kArchivedNonContacts, list.join(u','));
 		});
 }
 

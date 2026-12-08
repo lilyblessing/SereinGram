@@ -250,10 +250,10 @@ Result Apply(
 		const QString &peer,
 		bool blocked,
 		bool outgoing,
-	const QString &searchable,
-	const std::vector<FilterRule> &shared,
-	const QString &topic,
-	bool isContact) {
+		const QString &searchable,
+		const std::vector<FilterRule> &shared,
+		const QString &topic,
+		bool isContact) {
 	auto result = Result{ .text = source };
 	if (raw.isEmpty()) {
 		return result;

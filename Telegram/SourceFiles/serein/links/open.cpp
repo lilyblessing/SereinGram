@@ -21,7 +21,7 @@ bool HandleExternalLink(const QString &url, const QVariant &context) {
 	if (parsed.scheme() != u"http"_q && parsed.scheme() != u"https"_q) {
 		return false;
 	}
-	if (const auto risk = Phishing::Classify(url); risk != Risk::None) {
+	if (const auto risk = Classify(url); risk != Risk::None) {
 		const auto click = context.value<ClickHandlerContext>();
 		const auto active = Core::App().activeWindow();
 		const auto window = active ? active : Core::App().activePrimaryWindow();
@@ -39,7 +39,7 @@ bool HandleExternalLink(const QString &url, const QVariant &context) {
 		const auto destination = url;
 		show(Box([=](not_null<Ui::GenericBox*> box) {
 			Ui::ConfirmBox(box, {
-				.text = Phishing::WarningText(risk),
+				.text = WarningText(risk),
 				.confirmed = [=](Fn<void()> close) {
 					close();
 					File::OpenUrl(destination);
