@@ -82,17 +82,18 @@ void MaybeArchiveNonContact(not_null<History*> history) {
 		return;
 	}
 	inFlight.emplace(peerId, now + kInFlightTimeout);
-	const auto guard = base::make_weak(&history->session());
-	history->session().api().toggleHistoryArchived(
+	const auto session = &history->session();
+	const auto guard = base::make_weak(session);
+	session->api().toggleHistoryArchived(
 		history,
 		true,
-		[guard, peerId, id] {
+		[guard, session, peerId, id] {
 			crl::on_main(guard, [=] {
 				ArchivesInFlight().erase(peerId);
 				// WHY: Two concurrent archive callbacks must not overwrite
 				// each other's ids: re-read the current value instead of
 				// the stale snapshot taken at request time.
-				auto &opts = ForAccount(&history->session());
+				auto &opts = ForAccount(session);
 				auto list = opts.Get(kArchivedNonContacts)
 					.split(u',', Qt::SkipEmptyParts);
 				if (!list.contains(id)) {
