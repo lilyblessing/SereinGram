@@ -15,7 +15,9 @@
 
 #include <QtCore/QStringList>
 
-#include <set>
+#include <crl/crl_time.h>
+
+#include <map>
 
 namespace Serein::Filters {
 namespace {
@@ -24,11 +26,13 @@ namespace {
 	return raw.split(u',', Qt::SkipEmptyParts).contains(id);
 }
 
+constexpr auto kInFlightTimeout = crl::time(15 * 1000);
+
 // WHY: A second toggleHistoryArchived() cancels the first request, whose
-// done callback never runs (apiwrap.cpp:492-494), while Project() cache
-// misses can call us several times for one item. Main thread only.
-std::set<PeerId> &ArchivesInFlight() {
-	static auto result = std::set<PeerId>();
+// done callback never runs (apiwrap.cpp:492-494), and a failure calls no
+// callback either: entries carry a retry deadline. Main thread only.
+std::map<PeerId, crl::time> &ArchivesInFlight() {
+	static auto result = std::map<PeerId, crl::time>();
 	return result;
 }
 
@@ -66,10 +70,18 @@ void MaybeArchiveNonContact(not_null<History*> history) {
 	}
 	const auto peerId = peer->id;
 	auto &inFlight = ArchivesInFlight();
+	const auto now = crl::now();
+	for (auto i = inFlight.begin(); i != inFlight.end();) {
+		if (i->second < now) {
+			i = inFlight.erase(i);
+		} else {
+			++i;
+		}
+	}
 	if (inFlight.contains(peerId)) {
 		return;
 	}
-	inFlight.insert(peerId);
+	inFlight.emplace(peerId, now + kInFlightTimeout);
 	const auto guard = base::make_weak(&history->session());
 	history->session().api().toggleHistoryArchived(
 		history,

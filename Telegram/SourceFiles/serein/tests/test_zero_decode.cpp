@@ -13,24 +13,22 @@ constexpr auto kNotContact = 2;
 
 TEST_CASE("ZeroDecodePolicy") {
 	using Serein::Hooks::Media::BlockRule;
-	Require(!BlockRule(false, false, false, kNotContact, true, false),
+	Require(!BlockRule(false, false, false, kNotContact, true),
 		"group chat media was blocked");
-	Require(!BlockRule(true, true, false, kNotContact, true, false),
+	Require(!BlockRule(true, true, false, kNotContact, true),
 		"own saved media was blocked");
-	Require(!BlockRule(true, false, true, kNotContact, true, false),
+	Require(!BlockRule(true, false, true, kNotContact, true),
 		"service media was blocked");
-	Require(!BlockRule(true, false, false, kUnknown, true, false),
-		"unknown contact status was blocked");
-	Require(!BlockRule(true, false, false, kUnknown, false, false),
-		"not-yet-loaded peer was blocked");
-	Require(!BlockRule(true, false, false, kContact, true, false),
+	Require(!BlockRule(true, false, false, kUnknown, true),
+		"fully loaded unknown peer media was blocked");
+	Require(!BlockRule(true, false, false, kContact, true),
 		"contact media was blocked");
-	Require(!BlockRule(true, false, false, kContact, false, false),
+	Require(!BlockRule(true, false, false, kContact, false),
 		"unloaded contact media was blocked");
-	Require(!BlockRule(true, false, false, kNotContact, false, false),
+	Require(!BlockRule(true, false, false, kNotContact, false),
 		"unloaded peer media was blocked");
-	Require(BlockRule(true, false, false, kNotContact, true, false),
+	Require(BlockRule(true, false, false, kNotContact, true),
 		"known non-contact media was not blocked");
-	Require(BlockRule(true, false, false, kUnknown, false, true),
-		"minimal unknown peer media was not blocked");
+	Require(BlockRule(true, false, false, kUnknown, false),
+		"not fully loaded unknown (minimal) peer media was not blocked");
 }
