@@ -57,7 +57,7 @@ inline const auto kKeywordAlerts = Option<QByteArray>{
 inline constexpr auto kArchiveNonContacts = Option<bool>{
 	"serein.archiveNonContacts",
 	Scope::Account,
-	true,
+	false,
 	Category::Rules,
 	"lng_serein_archive_non_contacts",
 	0 };

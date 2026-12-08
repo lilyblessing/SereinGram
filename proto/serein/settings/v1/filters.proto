@@ -67,7 +67,7 @@ message FilterSettings {
   // This is a server-side folder change and syncs to all devices.
   optional bool archive_non_contacts = 6 [(serein.options.v1.field) = {
     title: "lng_serein_archive_non_contacts"
-    default_bool: true
+    default_bool: false
     icon: "menuIconArchive"
     keywords: [
       "archive",
