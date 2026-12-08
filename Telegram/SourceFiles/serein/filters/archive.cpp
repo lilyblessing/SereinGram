@@ -99,7 +99,7 @@ void MaybeArchiveNonContact(not_null<History*> history) {
 				if (!list.contains(id)) {
 					list.push_back(id);
 				}
-				opts.Set(kArchivedNonContacts, list.join(u','));
+				Expects(opts.Set(kArchivedNonContacts, list.join(u',')));
 			});
 		});
 }

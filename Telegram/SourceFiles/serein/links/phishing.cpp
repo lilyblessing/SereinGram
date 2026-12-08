@@ -14,7 +14,7 @@
 namespace Serein::Links {
 namespace {
 
-constexpr auto kOfficial = std::array{
+const auto kOfficial = std::array{
 	u"telegram.org"_q,
 	u"telegram.me"_q,
 	u"telegram.dog"_q,
@@ -32,7 +32,7 @@ constexpr auto kOfficial = std::array{
 // WHY: Distance-1 hits like graph.com / ton.io / telescope.net are legit
 // unrelated sites, so generic short labels (plus t.me) stay out of this
 // typo table; only distinctive domains are checked for typosquats.
-constexpr auto kSpoofable = std::array{
+const auto kSpoofable = std::array{
 	u"telegram.org"_q,
 	u"telegram.me"_q,
 	u"telegram.dog"_q,

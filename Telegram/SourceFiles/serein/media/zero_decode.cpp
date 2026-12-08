@@ -5,10 +5,12 @@
 #include "data/data_file_origin.h"
 #include "data/data_msg_id.h"
 #include "data/data_peer.h"
+#include "data/data_peer_id.h"
 #include "data/data_session.h"
 #include "data/data_user.h"
 #include "history/history.h"
 #include "history/history_item.h"
+#include "main/main_session.h"
 
 namespace Serein::Hooks::Media {
 namespace {
@@ -49,12 +51,12 @@ bool BlockNonContactMedia(
 			v::get<Data::FileOriginPeerPhoto>(origin.data).peerId));
 	}
 	if (v::is<Data::FileOriginFullUser>(origin.data)) {
-		return BlockForPeer(session->peer(
-			v::get<Data::FileOriginFullUser>(origin.data).userId));
+		return BlockForPeer(session->peer(peerFromUser(
+			v::get<Data::FileOriginFullUser>(origin.data).userId)));
 	}
 	if (v::is<Data::FileOriginUserPhoto>(origin.data)) {
-		return BlockForPeer(session->peer(
-			v::get<Data::FileOriginUserPhoto>(origin.data).userId));
+		return BlockForPeer(session->peer(peerFromUser(
+			v::get<Data::FileOriginUserPhoto>(origin.data).userId)));
 	}
 	if (v::is<Data::FileOriginCloudDraft>(origin.data)) {
 		return BlockForPeer(session->peer(
