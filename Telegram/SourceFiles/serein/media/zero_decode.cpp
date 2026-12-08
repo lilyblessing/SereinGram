@@ -17,6 +17,10 @@ constexpr auto kUnknownStatus = 0;
 constexpr auto kContactStatus = 1;
 constexpr auto kNotContactStatus = 2;
 
+static_assert(int(UserData::ContactStatus::Unknown) == kUnknownStatus);
+static_assert(int(UserData::ContactStatus::Contact) == kContactStatus);
+static_assert(int(UserData::ContactStatus::NotContact) == kNotContactStatus);
+
 } // namespace
 
 bool BlockRule(
@@ -24,11 +28,18 @@ bool BlockRule(
 		bool isSelf,
 		bool isService,
 		int contactStatus,
-		bool isLoaded) {
+		bool isLoaded,
+		bool isMinimal) {
 	if (!isUser || isSelf || isService) {
 		return false;
 	}
-	if (contactStatus == kUnknownStatus || !isLoaded) {
+	if (contactStatus == kUnknownStatus) {
+		// WHY: Minimal peers never receive contact info (setIsContact runs
+		// for non-minimal users only), so Unknown is a permanent bypass:
+		// block minimal strangers until a full load resolves the status.
+		return isMinimal;
+	}
+	if (!isLoaded) {
 		return false;
 	}
 	return contactStatus == kNotContactStatus;
@@ -41,7 +52,8 @@ bool BlockForPeer(not_null<PeerData*> peer) {
 		user->isSelf(),
 		user->isServiceUser(),
 		int(user->contactStatus()),
-		user->isLoaded());
+		user->isLoaded(),
+		!user->isMinimalLoaded());
 }
 
 bool BlockNonContactMedia(

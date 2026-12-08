@@ -1327,3 +1327,8 @@
 "lng_serein_daily_schedule_off" = "未设置";
 "lng_serein_daily_schedule_about" = "在 SereinGram 运行期间，每天向该会话发送一次此消息。";
 "lng_serein_daily_schedule_about_server" = "保存后由 Telegram 服务器创建每日重复的定时消息，到设定时间才投递（若今天已过该时刻则为明天）；可在对话的定时消息中查看或删除，修改时间或内容前请先删除旧条目。";
+
+"lng_serein_link_spoof" = "该网址疑似仿冒 Telegram，跳转可能导致账号被盗";
+"lng_serein_link_punycode" = "该网址使用可疑字符或伪装域名，可能是仿冒 Telegram，跳转可能导致账号被盗";
+"lng_serein_link_login_lure" = "可能是仿冒登录页，切勿输入验证码";
+"lng_serein_link_from_non_contact" = "该链接来自陌生联系人，已禁用";

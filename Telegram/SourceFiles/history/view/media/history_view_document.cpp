@@ -1152,7 +1152,9 @@ void Document::validateThumbnail(
 	const auto normal = good ? good : _dataMedia->thumbnail();
 	const auto blurred = _dataMedia->thumbnailInline();
 	if (!normal && !blurred) {
-		if (_data->isSvgImage()) {
+		if (_data->isSvgImage()
+			&& !Serein::Hooks::Media::BlockForPeer(
+				_realParent->history()->peer)) {
 			_dataMedia->goodThumbnailWanted();
 			Data::DocumentMedia::CheckGoodThumbnail(_data);
 		}

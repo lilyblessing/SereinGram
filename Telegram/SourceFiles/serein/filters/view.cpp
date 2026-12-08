@@ -246,8 +246,10 @@ TextWithEntities DisplayText(
 	}
 	auto result = Serein::Filters::DisplayText(Project(item, source));
 	if (item && !item->out()) {
-		const auto from = item->from();
-		const auto user = from ? from->asUser() : nullptr;
+		// WHY: Same scope as non-contact hiding (Apply): the private-chat
+		// peer, not the sender — links of non-contact group members stay
+		// intact.
+		const auto user = item->history()->peer->asUser();
 		if (user && user->contactStatus()
 			== UserData::ContactStatus::NotContact) {
 			auto hadUrl = false;
@@ -259,7 +261,8 @@ TextWithEntities DisplayText(
 				}
 			}
 			if (hadUrl) {
-				result.text += u"\n该链接来自陌生联系人，已禁用"_q;
+				result.text += u"\n"_q
+					+ tr::lng_serein_link_from_non_contact(tr::now);
 			}
 		}
 	}

@@ -1,5 +1,7 @@
 #include "serein/links/phishing.h"
 
+#include "lang/lang_keys.h"
+
 #include <QtCore/QChar>
 #include <QtCore/QLatin1Char>
 #include <QtCore/QStringList>
@@ -25,6 +27,19 @@ constexpr auto kOfficial = std::array{
 	u"te.legra.ph"_q,
 	u"graph.org"_q,
 	u"telesco.pe"_q,
+};
+
+// WHY: Distance-1 hits like graph.com / ton.io / telescope.net are legit
+// unrelated sites, so generic short labels (plus t.me) stay out of this
+// typo table; only distinctive domains are checked for typosquats.
+constexpr auto kSpoofable = std::array{
+	u"telegram.org"_q,
+	u"telegram.me"_q,
+	u"telegram.dog"_q,
+	u"telegra.ph"_q,
+	u"tdesktop.com"_q,
+	u"fragment.com"_q,
+	u"tonkeeper.com"_q,
 };
 
 [[nodiscard]] int EditDistance(QStringView a, QStringView b) {
@@ -94,6 +109,10 @@ Risk Classify(const QString &url) {
 		parsed = QUrl(u"https://"_q + url, QUrl::StrictMode);
 	}
 	auto host = parsed.host().toLower();
+	while (host.endsWith(u'.')) {
+		// WHY: A FQDN trailing dot makes telegram.org. a distance-1 spoof.
+		host.chop(1);
+	}
 	if (host.startsWith(u"www."_q)) {
 		host = host.mid(4);
 	}
@@ -104,10 +123,15 @@ Risk Classify(const QString &url) {
 	if (encoded.contains(u"xn--"_q) || HasMixedScript(host)) {
 		return Risk::Punycode;
 	}
+	// WHY: telegram.org.evil.com is the classic phishing shape and is not
+	// an IsOfficial subdomain, so hosts starting with domain + '.' (for
+	// ALL official domains, short ones included) are spoofs.
 	for (const auto &domain : kOfficial) {
-		if (domain.size() < 6) {
-			continue;
+		if (host.startsWith(domain + u'.')) {
+			return Risk::Spoof;
 		}
+	}
+	for (const auto &domain : kSpoofable) {
 		const auto distance = EditDistance(host, domain);
 		if (distance >= 1 && distance <= 2) {
 			return Risk::Spoof;
@@ -122,11 +146,11 @@ Risk Classify(const QString &url) {
 QString WarningText(Risk risk) {
 	switch (risk) {
 	case Risk::Spoof:
-		return u"该网址疑似仿冒 Telegram，跳转可能导致账号被盗"_q;
+		return tr::lng_serein_link_spoof(tr::now);
 	case Risk::Punycode:
-		return u"该网址使用可疑字符或伪装域名，可能是仿冒 Telegram，跳转可能导致账号被盗"_q;
+		return tr::lng_serein_link_punycode(tr::now);
 	case Risk::LoginLure:
-		return u"可能是仿冒登录页，切勿输入验证码"_q;
+		return tr::lng_serein_link_login_lure(tr::now);
 	case Risk::None:
 		break;
 	}

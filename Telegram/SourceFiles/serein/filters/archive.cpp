@@ -1,6 +1,8 @@
 #include "serein/filters/archive.h"
 
 #include "apiwrap.h"
+#include "base/weak_ptr.h"
+#include "crl/crl.h"
 #include "data/data_folder.h"
 #include "data/data_peer.h"
 #include "data/data_peer_id.h"
@@ -8,15 +10,26 @@
 #include "history/history.h"
 #include "main/main_session.h"
 #include "serein/core/options.h"
+#include "serein/filters/model.h"
 #include "serein/schema/gen/settings/filters.h"
 
 #include <QtCore/QStringList>
+
+#include <set>
 
 namespace Serein::Filters {
 namespace {
 
 [[nodiscard]] bool AlreadyRecorded(const QString &raw, const QString &id) {
 	return raw.split(u',', Qt::SkipEmptyParts).contains(id);
+}
+
+// WHY: A second toggleHistoryArchived() cancels the first request, whose
+// done callback never runs (apiwrap.cpp:492-494), while Project() cache
+// misses can call us several times for one item. Main thread only.
+std::set<PeerId> &ArchivesInFlight() {
+	static auto result = std::set<PeerId>();
+	return result;
 }
 
 } // namespace
@@ -32,6 +45,16 @@ void MaybeArchiveNonContact(not_null<History*> history) {
 	if (!options.Get(kArchiveNonContacts)) {
 		return;
 	}
+	// WHY: A message hidden by hideBlocked or hidden authors must not turn
+	// into a server-side folders.editPeerFolders synced to every device:
+	// archive only when "hide all non-contacts" is actually enabled.
+	const auto rulesRaw = options.Get(kRules);
+	const auto config = rulesRaw.isEmpty()
+		? std::nullopt
+		: CachedRules(rulesRaw);
+	if (!config || !config->enabled || !config->hideNonContacts) {
+		return;
+	}
 	const auto folder = history->folder();
 	if (folder && folder->id() == Data::Folder::kId) {
 		return;
@@ -41,14 +64,30 @@ void MaybeArchiveNonContact(not_null<History*> history) {
 	if (AlreadyRecorded(raw, id)) {
 		return;
 	}
+	const auto peerId = peer->id;
+	auto &inFlight = ArchivesInFlight();
+	if (inFlight.contains(peerId)) {
+		return;
+	}
+	inFlight.insert(peerId);
+	const auto guard = base::make_weak(&history->session());
 	history->session().api().toggleHistoryArchived(
 		history,
 		true,
-		[=] {
-			auto list = raw.split(u',', Qt::SkipEmptyParts);
-			list.push_back(id);
-			ForAccount(&history->session()).Set(
-				kArchivedNonContacts, list.join(u','));
+		[guard, peerId, id] {
+			crl::on_main(guard, [=] {
+				ArchivesInFlight().erase(peerId);
+				// WHY: Two concurrent archive callbacks must not overwrite
+				// each other's ids: re-read the current value instead of
+				// the stale snapshot taken at request time.
+				auto &opts = ForAccount(&history->session());
+				auto list = opts.Get(kArchivedNonContacts)
+					.split(u',', Qt::SkipEmptyParts);
+				if (!list.contains(id)) {
+					list.push_back(id);
+				}
+				opts.Set(kArchivedNonContacts, list.join(u','));
+			});
 		});
 }
 

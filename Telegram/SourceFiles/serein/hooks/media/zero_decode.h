@@ -21,7 +21,8 @@ namespace Serein::Hooks::Media {
 	bool isSelf,
 	bool isService,
 	int contactStatus,
-	bool isLoaded);
+	bool isLoaded,
+	bool isMinimal);
 [[nodiscard]] bool BlockForPeer(not_null<PeerData*> peer);
 [[nodiscard]] bool BlockNonContactMedia(
 	not_null<Data::Session*> session,
