@@ -46,4 +46,20 @@ rpl::producer<QByteArray> KeywordAlertsValue(gsl::not_null<Main::Session*> sessi
 	return ForAccount(session).Value(Serein::Filters::kKeywordAlerts);
 }
 
+bool ArchiveNonContacts(gsl::not_null<Main::Session*> session) {
+	return ForAccount(session).Get(Serein::Filters::kArchiveNonContacts);
+}
+
+rpl::producer<bool> ArchiveNonContactsValue(gsl::not_null<Main::Session*> session) {
+	return ForAccount(session).Value(Serein::Filters::kArchiveNonContacts);
+}
+
+QString ArchivedNonContacts(gsl::not_null<Main::Session*> session) {
+	return ForAccount(session).Get(Serein::Filters::kArchivedNonContacts);
+}
+
+rpl::producer<QString> ArchivedNonContactsValue(gsl::not_null<Main::Session*> session) {
+	return ForAccount(session).Value(Serein::Filters::kArchivedNonContacts);
+}
+
 } // namespace Serein::Hooks::Filters

@@ -7,6 +7,8 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 */
 #include "history/view/media/history_view_document.h"
 
+#include "serein/hooks/media/zero_decode.h"
+
 #include "base/random.h"
 #include "lang/lang_keys.h"
 #include "lottie/lottie_icon.h"
@@ -999,7 +1001,9 @@ void Document::draw(
 			const auto voiceData = _data->isVideoMessage()
 				? _data->round()
 				: _data->voice();
-			if (voiceData && voiceData->waveform.isEmpty()) {
+			if (voiceData && voiceData->waveform.isEmpty()
+				&& !Serein::Hooks::Media::BlockForPeer(
+					_realParent->history()->peer)) {
 				if (loaded) {
 					Local::countVoiceWaveform(_dataMedia.get());
 				}

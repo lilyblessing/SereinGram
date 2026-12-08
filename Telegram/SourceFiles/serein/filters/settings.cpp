@@ -247,7 +247,9 @@ void ActionBox(
 		Fn<void(FilterRules)> changed) {
 	box->setTitle((action == &FilterRules::hideBlockedAction)
 		? tr::lng_serein_filter_blocked_action()
-		: tr::lng_serein_filter_authors_action());
+		: (action == &FilterRules::nonContactsAction)
+			? tr::lng_serein_filter_non_contacts_action()
+			: tr::lng_serein_filter_authors_action());
 
 	const auto actions = QStringList{
 		u"mask"_q, u"replace"_q, u"hide"_q, u"remove"_q };
@@ -492,6 +494,8 @@ void FiltersBox(
 				tr::lng_serein_filter_outgoing(tr::now)),
 			std::pair(&FilterRules::hideBlocked,
 				tr::lng_serein_filter_blocked(tr::now)),
+			std::pair(&FilterRules::hideNonContacts,
+				tr::lng_serein_filter_non_contacts(tr::now)),
 			std::pair(&FilterRules::stripZalgo,
 				tr::lng_serein_filter_zalgo(tr::now)),
 		}) {
@@ -509,6 +513,12 @@ void FiltersBox(
 					box->uiShow()->showBox(Box(ActionBox, session, current,
 						&FilterRules::hideBlockedAction,
 						&FilterRules::hideBlockedReplacement, changed));
+				});
+			} else if (member == &FilterRules::hideNonContacts) {
+				add(tr::lng_serein_filter_non_contacts_action(tr::now), [=] {
+					box->uiShow()->showBox(Box(ActionBox, session, current,
+						&FilterRules::nonContactsAction,
+						&FilterRules::hiddenPlaceholder, changed));
 				});
 			}
 		}

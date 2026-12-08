@@ -1,5 +1,6 @@
 #include "serein/hooks/filters/view.h"
 
+#include "serein/filters/archive.h"
 #include "serein/filters/hidden_messages.h"
 #include "serein/filters/model.h"
 #include "serein/filters/reveal.h"
@@ -34,6 +35,7 @@ struct Cached {
 	QString topic;
 	bool blocked = false;
 	bool outgoing = false;
+	bool isContact = false;
 	Result result;
 };
 
@@ -126,6 +128,11 @@ QString Searchable(not_null<HistoryItem*> item) {
 		}
 	}
 	const auto peer = item->history()->peer;
+	const auto user = peer->asUser();
+	// WHY: Unknown or group peers are treated as contacts so a not-yet-loaded
+	// contact list can never cause an innocent message to be hidden.
+	const auto isContact = !user
+		|| user->contactStatus() != UserData::ContactStatus::NotContact;
 	const auto peerId = QString::number(SerializePeerId(peer->id));
 	const auto topicRoot = item->topicRootId();
 	const auto topic = (topicRoot && peer->isForum())
@@ -142,11 +149,12 @@ QString Searchable(not_null<HistoryItem*> item) {
 		&& cached->searchable == searchable
 		&& cached->author == author && cached->peer == peerId
 		&& cached->topic == topic
-		&& cached->blocked == blocked && cached->outgoing == item->out()) {
+		&& cached->blocked == blocked && cached->outgoing == item->out()
+		&& cached->isContact == isContact) {
 		return cached->result;
 	}
 	const auto result = Apply(raw, source, author, peerId, blocked,
-		item->out(), searchable, SharedRules(shared), topic);
+		item->out(), searchable, SharedRules(shared), topic, isContact);
 	Results().insert(key, new Cached{
 		.id = item->fullId(),
 		.config = raw,
@@ -158,11 +166,15 @@ QString Searchable(not_null<HistoryItem*> item) {
 		.topic = topic,
 		.blocked = blocked,
 		.outgoing = item->out(),
+		.isContact = isContact,
 		.result = result,
 	});
 	if (!result.error.isEmpty()) {
 		LOG(("Serein filter: %1 (message %2).")
 			.arg(result.error, QString::number(item->id.bare)));
+	}
+	if (result.hidden && !isContact) {
+		MaybeArchiveNonContact(item->history());
 	}
 	return result;
 }
@@ -232,7 +244,26 @@ TextWithEntities DisplayText(
 	if (item && HiddenLocally(item)) {
 		return HiddenLocallyText();
 	}
-	return Serein::Filters::DisplayText(Project(item, source));
+	auto result = Serein::Filters::DisplayText(Project(item, source));
+	if (item && !item->out()) {
+		const auto from = item->from();
+		const auto user = from ? from->asUser() : nullptr;
+		if (user && user->contactStatus()
+			== UserData::ContactStatus::NotContact) {
+			auto hadUrl = false;
+			for (auto i = int(result.entities.size()); i > 0; --i) {
+				const auto type = result.entities[i - 1].type();
+				if (type == EntityType::Url || type == EntityType::CustomUrl) {
+					result.entities.erase(result.entities.begin() + (i - 1));
+					hadUrl = true;
+				}
+			}
+			if (hadUrl) {
+				result.text += u"\n该链接来自陌生联系人，已禁用"_q;
+			}
+		}
+	}
+	return result;
 }
 
 TextWithEntities ReplyText(

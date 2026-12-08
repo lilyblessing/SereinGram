@@ -703,6 +703,11 @@ Telegram/cmake/td_lang.cmake. Every key uses the lng_serein_ prefix.
 "lng_serein_hidden_messages_show_all_about" = "All messages you hid in this account on this device will be shown again.";
 "lng_serein_filters" = "Local message filters";
 "lng_serein_filters_about" = "Applies only to this account’s chat views. Whole-message rules match original text, album captions, hidden links and button contents. Text masks and replacements affect displayed text. Blocked sources include forwarded authors and inline bots. Hidden content keeps a placeholder; search and notifications retain the original.";
+"lng_serein_filter_non_contacts" = "Hide non-contact private messages";
+"lng_serein_filter_non_contacts_action" = "Action for non-contact messages";
+"lng_serein_archive_non_contacts" = "Auto-archive non-contact chats";
+"lng_serein_archive_non_contacts_about" = "Moves a new non-contact private chat to Archived once its message is filtered. Archiving is a Telegram folder change and syncs to all your devices. Applied once per chat; if you unarchive it, it stays unarchived.";
+"lng_serein_media_blocked" = "Media from a non-contact was not loaded";
 "lng_serein_filter_invalid" = "Invalid filter configuration. Edit the rule or import a supported version.";
 "lng_serein_filter_pattern_error" = "Pattern error at position {index}: {error}";
 "lng_serein_filter_limit" = "Filtering stopped at its execution limit or an invalid match. Show unprocessed text to view this message, or simplify the rules.";

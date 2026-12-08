@@ -150,6 +150,15 @@ std::vector<Edit> ZalgoEdits(const QString &text) {
 		};
 		addMissing(u"hiddenPlaceholder"_q, QString());
 	}
+	if (target >= 5) {
+		const auto addMissing = [&](const QString &key, const QJsonValue &value) {
+			if (!root.contains(key)) {
+				root.insert(key, value);
+			}
+		};
+		addMissing(u"hideNonContacts"_q, false);
+		addMissing(u"nonContactsAction"_q, u"hide"_q);
+	}
 	root.insert(u"version"_q, target);
 	return QJsonDocument(root).toJson(QJsonDocument::Compact);
 }
@@ -157,7 +166,7 @@ std::vector<Edit> ZalgoEdits(const QString &text) {
 } // namespace
 
 std::optional<FilterRules> ReadRules(const QByteArray &raw) {
-	return raw.isEmpty() ? FilterRules() : ParseFilterRules(Upgraded(raw, 4));
+	return raw.isEmpty() ? FilterRules() : ParseFilterRules(Upgraded(raw, 5));
 }
 
 std::optional<FilterRules> CachedRules(const QByteArray &raw) {
@@ -173,7 +182,7 @@ std::optional<FilterRules> CachedRules(const QByteArray &raw) {
 			return i->second;
 		}
 	}
-	auto parsed = ParseFilterRules(Upgraded(raw, 4));
+	auto parsed = ParseFilterRules(Upgraded(raw, 5));
 	const auto lock = std::lock_guard(mutex);
 	if (cache.find(raw) == cache.end()) {
 		while (cache.size() >= kMaxCachedRules) {
@@ -241,9 +250,10 @@ Result Apply(
 		const QString &peer,
 		bool blocked,
 		bool outgoing,
-		const QString &searchable,
-		const std::vector<FilterRule> &shared,
-		const QString &topic) {
+	const QString &searchable,
+	const std::vector<FilterRule> &shared,
+	const QString &topic,
+	bool isContact) {
 	auto result = Result{ .text = source };
 	if (raw.isEmpty()) {
 		return result;
@@ -260,6 +270,23 @@ Result Apply(
 	if (!config->enabled
 		|| contains(config->excludedPeers, peer)
 		|| (outgoing && !config->filterOutgoing)) {
+		return result;
+	}
+	if (config->hideNonContacts && !isContact) {
+		const auto &action = config->nonContactsAction;
+		result.hidden = true;
+		if (action == u"remove"_q) {
+			result.removed = true;
+		} else if (action == u"mask"_q) {
+			result.substituted = true;
+			result.substitution = TextWithEntities{ u"•••"_q };
+		} else if (action == u"replace"_q) {
+			result.substituted = true;
+			result.substitution = TextWithEntities{
+				config->hiddenPlaceholder.isEmpty()
+					? u"[non-contact message]"_q
+					: config->hiddenPlaceholder };
+		}
 		return result;
 	}
 	if (blocked && config->hideBlocked) {

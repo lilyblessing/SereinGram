@@ -41,7 +41,8 @@ struct Result {
 	bool outgoing,
 	const QString &searchable = QString(),
 	const std::vector<FilterRule> &shared = {},
-	const QString &topic = QString());
+	const QString &topic = QString(),
+	bool isContact = true);
 [[nodiscard]] TextWithEntities DisplayText(const Result &result);
 
 } // namespace Serein::Filters

@@ -122,6 +122,8 @@ set(serein_test_sources
     serein/chats/shown_order.cpp
     serein/filters/model.cpp
     serein/filters/hidden_messages.cpp
+    serein/media/zero_decode.cpp
+    serein/tests/test_zero_decode.cpp
     serein/links/model.cpp
     serein/snapshot/rules.cpp
 )

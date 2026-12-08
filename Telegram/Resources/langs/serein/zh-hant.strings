@@ -699,6 +699,11 @@
 "lng_serein_hidden_messages_show_all_about" = "本裝置上此帳號隱藏的所有訊息將重新顯示。";
 "lng_serein_filters" = "本機訊息過濾";
 "lng_serein_filters_about" = "僅用於此帳號的聊天檢視。整條訊息規則比對原文、相簿說明、隱藏連結和按鈕內容；文字遮罩和取代作用於顯示文字。封鎖來源包括轉發作者和機器人。隱藏內容保留佔位；搜尋和通知仍顯示原文。";
+"lng_serein_filter_non_contacts" = "隱藏非聯絡人的私訊";
+"lng_serein_filter_non_contacts_action" = "非聯絡人訊息的處理方式";
+"lng_serein_archive_non_contacts" = "自動封存非聯絡人對話";
+"lng_serein_archive_non_contacts_about" = "非聯絡人私訊被過濾後，將該對話移入「已封存聊天」，每個對話僅一次。封存是 Telegram 的資料夾狀態，會同步到你所有裝置；手動取消封存後不會再次封存。";
+"lng_serein_media_blocked" = "已封鎖載入來自非聯絡人的媒體";
 "lng_serein_filter_invalid" = "過濾設定無效，請修改規則或匯入支援的版本。";
 "lng_serein_filter_pattern_error" = "正規表示式位置 {index} 有誤：{error}";
 "lng_serein_filter_limit" = "過濾達到執行限制或遇到無效匹配。可檢視未處理文字，或簡化規則。";

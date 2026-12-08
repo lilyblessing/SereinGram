@@ -8,6 +8,8 @@
 #include <QtCore/QRegularExpression>
 
 #include <iostream>
+#include <array>
+#include <tuple>
 
 namespace {
 
@@ -298,4 +300,65 @@ TEST_CASE("FiltersCache") {
 	Require(cachedMs < freshMs,
 		"cached parses were not faster than fresh parses");
 	std::cout << "PASS: Serein filter rules cache" << std::endl;
+}
+
+TEST_CASE("FiltersNonContacts") {
+	using namespace Serein::Filters;
+	const auto config = [](bool on, const QString &action, int version) {
+		auto root = LegacyDefaults();
+		root.insert(u"version"_q, version);
+		root.insert(u"enabled"_q, true);
+		root.insert(u"hideBlockedAction"_q, u"hide"_q);
+		root.insert(u"hiddenAuthorsAction"_q, u"hide"_q);
+		root.insert(u"hideBlockedReplacement"_q, QString());
+		root.insert(u"hiddenAuthorsReplacement"_q, QString());
+		root.insert(u"hiddenPlaceholder"_q, QString());
+		root.insert(u"hideNonContacts"_q, on);
+		root.insert(u"nonContactsAction"_q, action);
+		return QJsonDocument(root).toJson(QJsonDocument::Compact);
+	};
+	const auto apply = [&](const QByteArray &raw, bool isContact) {
+		return Apply(raw, { u"hello"_q }, {}, u"7"_q, false, false,
+			QString(), {}, QString(), isContact);
+	};
+	const auto on = config(true, u"hide"_q, 5);
+	const auto off = config(false, u"hide"_q, 5);
+	Require(Validate(on), "v5 non-contact config rejected");
+	Require(apply(on, true).text.text == u"hello"_q
+		&& !apply(on, true).hidden,
+		"contact message was filtered");
+	Require(apply(on, false).hidden,
+		"non-contact message was not filtered");
+	Require(!apply(off, false).hidden,
+		"non-contact rule fired while disabled");
+	Require(Apply(on, { u"hello"_q }, {}, u"7"_q, false, false).text.text
+			== u"hello"_q,
+		"legacy call site without isContact was filtered");
+	for (const auto &[action, hidden, removed, substituted] : std::array{
+		std::tuple(u"hide"_q, true, false, false),
+		std::tuple(u""_q, true, false, false),
+		std::tuple(u"mask"_q, true, false, true),
+		std::tuple(u"replace"_q, true, false, true),
+		std::tuple(u"remove"_q, true, true, false),
+	}) {
+		const auto result = apply(config(true, action, 5), false);
+		Require(result.hidden == hidden && result.removed == removed
+			&& result.substituted == substituted,
+			"wrong result flags for non-contact action");
+	}
+	const auto legacy = config(true, u"hide"_q, 4);
+	auto legacyDoc = QJsonDocument::fromJson(legacy).object();
+	legacyDoc.remove(u"hideNonContacts"_q);
+	legacyDoc.remove(u"nonContactsAction"_q);
+	const auto legacyRaw = QJsonDocument(legacyDoc).toJson(
+		QJsonDocument::Compact);
+	const auto upgraded = ReadRules(legacyRaw);
+	Require(upgraded && !upgraded->hideNonContacts
+		&& upgraded->nonContactsAction == u"hide"_q,
+		"version 4 config did not upgrade to v5 defaults");
+	Require(Validate(legacyRaw),
+		"version 4 config rejected by v5 codec");
+	Require(!Validate(config(true, u"drop"_q, 5)),
+		"invalid non-contact action accepted");
+	std::cout << "PASS: Serein non-contact filter matrix" << std::endl;
 }

@@ -699,6 +699,11 @@
 "lng_serein_hidden_messages_show_all_about" = "本设备上此账号隐藏的所有消息将重新显示。";
 "lng_serein_filters" = "本地消息过滤";
 "lng_serein_filters_about" = "仅用于此账号的聊天视图。整条消息规则匹配原文、相册说明、隐藏链接和按钮内容；文本遮盖和替换作用于显示文字。屏蔽来源包括转发作者和机器人。隐藏内容保留占位；搜索和通知仍显示原文。";
+"lng_serein_filter_non_contacts" = "隐藏非联系人的私聊消息";
+"lng_serein_filter_non_contacts_action" = "非联系人消息的处理方式";
+"lng_serein_archive_non_contacts" = "自动归档非联系人会话";
+"lng_serein_archive_non_contacts_about" = "非联系人私聊消息被过滤后，把该会话移入「已归档聊天」，每个会话仅一次。归档是 Telegram 的文件夹状态，会同步到你所有设备；手动取消归档后不会再次归档。";
+"lng_serein_media_blocked" = "已阻止加载来自非联系人的媒体";
 "lng_serein_filter_invalid" = "过滤配置无效，请修改规则或导入支持的版本。";
 "lng_serein_filter_pattern_error" = "正则表达式位置 {index} 有误：{error}";
 "lng_serein_filter_limit" = "过滤达到执行限制或遇到无效匹配。可查看未处理文本，或简化规则。";

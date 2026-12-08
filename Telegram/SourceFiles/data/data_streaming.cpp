@@ -7,6 +7,8 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 */
 #include "data/data_streaming.h"
 
+#include "serein/hooks/media/zero_decode.h"
+
 #include "data/data_photo.h"
 #include "data/data_document.h"
 #include "data/data_session.h"
@@ -93,6 +95,9 @@ template <typename Data>
 		not_null<Data*> data,
 		FileOrigin origin,
 		bool forceRemoteLoader) {
+	if (Serein::Hooks::Media::BlockNonContactMedia(_owner, origin)) {
+		return nullptr;
+	}
 	const auto i = readers.find(data);
 	if (i != end(readers)) {
 		if (auto result = i->second.lock()) {

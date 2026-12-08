@@ -43,6 +43,8 @@ struct FilterRules {
 	QString hideBlockedReplacement;
 	QString hiddenAuthorsReplacement;
 	QString hiddenPlaceholder;
+	bool hideNonContacts = false;
+	QString nonContactsAction;
 
 	friend bool operator==(const FilterRules &, const FilterRules &) = default;
 };
