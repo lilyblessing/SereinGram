@@ -13,37 +13,13 @@
 namespace Serein::Hooks::Media {
 namespace {
 
-constexpr auto kUnknownStatus = 0;
-constexpr auto kContactStatus = 1;
-constexpr auto kNotContactStatus = 2;
-
+// WHY: the policy lives in the header so the unit test stays UI-free;
+// these assert the header constants still mirror the real enum.
 static_assert(int(UserData::ContactStatus::Unknown) == kUnknownStatus);
 static_assert(int(UserData::ContactStatus::Contact) == kContactStatus);
 static_assert(int(UserData::ContactStatus::NotContact) == kNotContactStatus);
 
 } // namespace
-
-bool BlockRule(
-		bool isUser,
-		bool isSelf,
-		bool isService,
-		int contactStatus,
-		bool isLoaded) {
-	if (!isUser || isSelf || isService) {
-		return false;
-	}
-	if (contactStatus == kUnknownStatus) {
-		// WHY: Minimal peers never receive contact info (setIsContact runs
-		// for non-minimal users only), so Unknown is a permanent bypass
-		// while not fully loaded: fail closed; a real contact resolves.
-		return !isLoaded;
-	}
-	if (!isLoaded) {
-		return false;
-	}
-	return contactStatus == kNotContactStatus;
-}
-
 bool BlockForPeer(not_null<PeerData*> peer) {
 	const auto user = peer->asUser();
 	return user && BlockRule(
