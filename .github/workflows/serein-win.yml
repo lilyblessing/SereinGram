@@ -78,7 +78,7 @@ on:
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}-windows-${{ inputs.arch || 'x64' }}-${{ inputs.config || 'Debug' }}
-  cancel-in-progress: false
+  cancel-in-progress: true
 
 permissions:
   contents: read
@@ -87,6 +87,11 @@ jobs:
 
   windows:
     name: Windows
+    # WHY: a Windows build costs ~100 runner minutes, so pull requests opt in
+    # with the ci:windows label instead of burning one on every push.
+    if: >-
+      github.event_name != 'pull_request'
+      || contains(github.event.pull_request.labels.*.name, 'ci:windows')
     runs-on: ${{ matrix.arch == 'arm64' && 'windows-11-arm' || 'windows-2025-vs2026' }}
 
     strategy:
@@ -120,6 +125,14 @@ jobs:
             'C:\Program Files\dotnet',
             'C:\hostedtoolcache\windows\CodeQL',
             'C:\hostedtoolcache\windows\Java_Temurin-Hotspot_jdk',
+            'C:\hostedtoolcache\windows\Ruby',
+            'C:\hostedtoolcache\windows\PyPy',
+            'C:\hostedtoolcache\windows\go',
+            'C:\hostedtoolcache\windows\node',
+            'C:\Program Files\Google',
+            'C:\Program Files\Mozilla Firefox',
+            'C:\Program Files\Amazon',
+            'C:\ProgramData\chocolatey\lib',
             'C:\ghcup'
           )
           foreach ($path in $unused) {
