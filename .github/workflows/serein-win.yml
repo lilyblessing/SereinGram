@@ -99,7 +99,9 @@ jobs:
     if: >-
       github.event_name != 'pull_request'
       || contains(github.event.pull_request.labels.*.name, 'ci:windows')
-    runs-on: ${{ matrix.arch == 'arm64' && 'windows-11-arm' || 'windows-2025-vs2026' }}
+    # WHY: windows-latest is what tdesktop itself builds on; the preview
+    # windows-2025-vs2026 label stopped shipping the 14.44 toolset.
+    runs-on: ${{ matrix.arch == 'arm64' && 'windows-11-arm' || 'windows-latest' }}
 
     strategy:
       fail-fast: false
