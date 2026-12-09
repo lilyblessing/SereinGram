@@ -136,14 +136,6 @@ jobs:
             'C:\Program Files\dotnet',
             'C:\hostedtoolcache\windows\CodeQL',
             'C:\hostedtoolcache\windows\Java_Temurin-Hotspot_jdk',
-            'C:\hostedtoolcache\windows\Ruby',
-            'C:\hostedtoolcache\windows\PyPy',
-            'C:\hostedtoolcache\windows\go',
-            'C:\hostedtoolcache\windows\node',
-            'C:\Program Files\Google',
-            'C:\Program Files\Mozilla Firefox',
-            'C:\Program Files\Amazon',
-            'C:\ProgramData\chocolatey\lib',
             'C:\ghcup'
           )
           foreach ($path in $unused) {
