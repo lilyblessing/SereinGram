@@ -113,7 +113,9 @@ jobs:
       ASSET_ARCH: ${{ (inputs.arch || 'x64') == 'arm64' && 'arm64' || 'x86_64' }}
       # WHY: only default-branch runs write caches, which every branch and pull request can read.
       # A schedule event has no repository payload, but scheduled runs only start on the default branch.
-      SAVE_CACHE: ${{ github.event_name == 'schedule' || github.ref == format('refs/heads/{0}', github.event.repository.default_branch) }}
+      # WHY: caches key on prepare.py and the SDK only, so any branch can fill
+      # them; saving off the default branch keeps library builds to a restore.
+      SAVE_CACHE: ${{ github.event_name != 'pull_request' }}
       PREPARE_PATH: "Telegram/build/prepare/prepare.py"
 
     defaults:
