@@ -2055,7 +2055,7 @@ win_mac:
     git checkout """ + walletEngineRevision + """
     git apply ../patches/wallet-engine.patch
 win:
-    powershell -NoProfile -Command "$p='Cargo.toml'; (Get-Content $p -Raw).Replace('=1.0.229','=1.0.230') | Set-Content $p -NoNewline"
+    powershell -NoProfile -Command "(Get-Content Cargo.toml -Raw).Replace('=1.0.229','=1.0.230') | Set-Content Cargo.toml -NoNewline"
 mac:
     sed -i '' "s/=1.0.229/=1.0.230/" Cargo.toml
 """)
