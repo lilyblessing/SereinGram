@@ -2054,6 +2054,10 @@ win_mac:
     cd wallet-engine
     git checkout """ + walletEngineRevision + """
     git apply ../patches/wallet-engine.patch
+win:
+    powershell -NoProfile -Command "$p='Cargo.toml'; (Get-Content $p -Raw).Replace('=1.0.229','=1.0.230') | Set-Content $p -NoNewline"
+mac:
+    sed -i '' "s/=1.0.229/=1.0.230/" Cargo.toml
 """)
 
 # Every Rust library is built into one archive. A Rust staticlib carries its
