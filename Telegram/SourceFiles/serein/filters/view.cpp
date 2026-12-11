@@ -129,9 +129,11 @@ QString Searchable(not_null<HistoryItem*> item) {
 	}
 	const auto peer = item->history()->peer;
 	const auto user = peer->asUser();
-	// WHY: Unknown or group peers are treated as contacts so a not-yet-loaded
-	// contact list can never cause an innocent message to be hidden.
+	// WHY: unknown, group and bot peers count as contacts, so neither a
+	// not-yet-loaded contact list nor a chat with a bot can hide innocent
+	// messages.
 	const auto isContact = !user
+		|| user->isBot()
 		|| user->contactStatus() != UserData::ContactStatus::NotContact;
 	const auto peerId = QString::number(SerializePeerId(peer->id));
 	const auto topicRoot = item->topicRootId();

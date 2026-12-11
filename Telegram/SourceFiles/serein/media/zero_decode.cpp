@@ -24,7 +24,10 @@ static_assert(int(UserData::ContactStatus::NotContact) == kNotContactStatus);
 } // namespace
 bool BlockForPeer(not_null<PeerData*> peer) {
 	const auto user = peer->asUser();
-	return user && BlockRule(
+	if (!user || user->isBot()) {
+		return false;
+	}
+	return BlockRule(
 		true,
 		user->isSelf(),
 		user->isServiceUser(),
