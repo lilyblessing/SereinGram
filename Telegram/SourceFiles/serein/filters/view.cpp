@@ -277,6 +277,14 @@ TextWithEntities ReplyText(
 	return DisplayText(quoted, text);
 }
 
+bool HidesNonContacts(PeerData *peer) {
+	if (!peer) {
+		return false;
+	}
+	return Serein::Filters::HidesNonContacts(
+		ForAccount(&peer->session()).Get(kRules));
+}
+
 bool HiddenPeer(PeerData *peer) {
 	if (!peer) {
 		return false;

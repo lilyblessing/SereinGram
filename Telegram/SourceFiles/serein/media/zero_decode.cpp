@@ -1,5 +1,7 @@
 #include "serein/hooks/media/zero_decode.h"
 
+#include "serein/hooks/filters/view.h"
+
 #include "base/variant.h"
 #include "data/data_document.h"
 #include "data/data_file_origin.h"
@@ -25,6 +27,9 @@ static_assert(int(UserData::ContactStatus::NotContact) == kNotContactStatus);
 bool BlockForPeer(not_null<PeerData*> peer) {
 	const auto user = peer->asUser();
 	if (!user || user->isBot()) {
+		return false;
+	}
+	if (!Serein::Hooks::Filters::HidesNonContacts(user.get())) {
 		return false;
 	}
 	return BlockRule(

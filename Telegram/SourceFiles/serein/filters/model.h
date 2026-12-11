@@ -43,6 +43,7 @@ struct Result {
 	const std::vector<FilterRule> &shared = {},
 	const QString &topic = QString(),
 	bool isContact = true);
+[[nodiscard]] bool HidesNonContacts(const QByteArray &raw);
 [[nodiscard]] TextWithEntities DisplayText(const Result &result);
 
 } // namespace Serein::Filters

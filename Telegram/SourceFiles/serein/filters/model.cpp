@@ -239,6 +239,20 @@ bool Validate(const QByteArray &raw) {
 	return CachedRules(raw).has_value();
 }
 
+bool HidesNonContacts(const QByteArray &raw) {
+	if (raw.isEmpty()) {
+		return false;
+	}
+	const auto config = CachedRules(raw);
+	if (!config || !config->enabled || !config->hideNonContacts) {
+		return false;
+	}
+	// WHY: masking or replacing still shows the message, so its media
+	// belongs on screen too; only the hiding actions drop it.
+	const auto &action = config->nonContactsAction;
+	return (action == u"hide"_q) || (action == u"remove"_q);
+}
+
 bool ValidRuleList(const QByteArray &raw) {
 	return raw.isEmpty() || ReadRuleList(raw).has_value();
 }

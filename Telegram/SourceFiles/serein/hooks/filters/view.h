@@ -16,5 +16,6 @@ namespace Serein::Hooks::Filters {
 	const TextWithEntities &text);
 [[nodiscard]] bool HiddenPeer(PeerData *peer);
 [[nodiscard]] bool HiddenSender(HistoryItem *item);
+[[nodiscard]] bool HidesNonContacts(PeerData *peer);
 
 } // namespace Serein::Hooks::Filters
