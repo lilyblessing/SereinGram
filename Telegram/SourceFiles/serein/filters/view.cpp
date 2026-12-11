@@ -129,10 +129,11 @@ QString Searchable(not_null<HistoryItem*> item) {
 	}
 	const auto peer = item->history()->peer;
 	const auto user = peer->asUser();
-	// WHY: unknown, group and bot peers count as contacts, so neither a
-	// not-yet-loaded contact list nor a chat with a bot can hide innocent
-	// messages.
+	// WHY: unknown, group, self and bot peers count as contacts, so neither
+	// a not-yet-loaded contact list nor chats with a bot or with Saved
+	// Messages can hide innocent messages.
 	const auto isContact = !user
+		|| user->isSelf()
 		|| user->isBot()
 		|| user->contactStatus() != UserData::ContactStatus::NotContact;
 	const auto peerId = QString::number(SerializePeerId(peer->id));
