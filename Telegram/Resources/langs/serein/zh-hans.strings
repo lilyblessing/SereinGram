@@ -730,6 +730,11 @@
 "lng_serein_filter_outgoing" = "过滤本机显示的发出消息";
 "lng_serein_filter_blocked" = "隐藏已屏蔽用户的消息";
 "lng_serein_filter_zalgo" = "移除过多的组合附加符号";
+"lng_serein_filter_enabled_about" = "开启或关闭此账号下的全部规则。关闭时不会过滤任何消息。";
+"lng_serein_filter_outgoing_about" = "同时过滤你发出的消息，使同一规则也作用于本账号聊天视图中你自己的文字。";
+"lng_serein_filter_blocked_about" = "隐藏你已在 Telegram 屏蔽的用户的消息，包括转发消息的原作者。";
+"lng_serein_filter_non_contacts_about" = "隐藏不在联系人中的用户的私聊消息。下方的处理方式决定如何处理这些消息。";
+"lng_serein_filter_zalgo_about" = "移除叠加的组合附加符号，让文字更易读。普通文本不受影响。";
 "lng_serein_filter_add" = "添加规则";
 "lng_serein_filter_export" = "复制规则模板";
 "lng_serein_filter_exported" = "已复制规则模板，不含账号或会话标识，导出的规则均为停用状态。";

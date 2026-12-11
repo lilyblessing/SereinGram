@@ -734,6 +734,11 @@ Telegram/cmake/td_lang.cmake. Every key uses the lng_serein_ prefix.
 "lng_serein_filter_outgoing" = "Filter outgoing messages";
 "lng_serein_filter_blocked" = "Hide blocked authors";
 "lng_serein_filter_zalgo" = "Reduce combining marks";
+"lng_serein_filter_enabled_about" = "Turns every rule below on or off for this account. Nothing is filtered while this is off.";
+"lng_serein_filter_outgoing_about" = "Also filters the messages you send, so the same rule applies to your own text in this account’s chat views.";
+"lng_serein_filter_blocked_about" = "Hides messages from authors you already blocked in Telegram, including the original author of a forward.";
+"lng_serein_filter_non_contacts_about" = "Hides private messages from people who are not in your contacts. The action below decides what happens to them.";
+"lng_serein_filter_zalgo_about" = "Strips stacked combining marks that make text hard to read. Plain text is left unchanged.";
 "lng_serein_filter_add" = "Add rule";
 "lng_serein_filter_export" = "Copy rule template";
 "lng_serein_filter_exported" = "Rule template copied without account or chat identifiers. Exported rules are disabled.";
