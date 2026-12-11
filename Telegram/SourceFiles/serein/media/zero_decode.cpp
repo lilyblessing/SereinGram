@@ -29,7 +29,7 @@ bool BlockForPeer(not_null<PeerData*> peer) {
 	if (!user || user->isBot()) {
 		return false;
 	}
-	if (!Serein::Hooks::Filters::HidesNonContacts(user.get())) {
+	if (!Serein::Hooks::Filters::HidesNonContacts(user)) {
 		return false;
 	}
 	return BlockRule(

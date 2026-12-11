@@ -282,7 +282,7 @@ bool HidesNonContacts(PeerData *peer) {
 		return false;
 	}
 	return Serein::Filters::HidesNonContacts(
-		ForAccount(&peer->session()).Get(kRules));
+		ForAccount(&peer->session()).Get(Serein::Filters::kRules));
 }
 
 bool HiddenPeer(PeerData *peer) {
