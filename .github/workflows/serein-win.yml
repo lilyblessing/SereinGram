@@ -254,6 +254,26 @@ jobs:
             ${{ runner.OS }}-${{ matrix.arch }}-${{ matrix.qt }}-v3-
             ${{ runner.OS }}-${{ matrix.arch }}-${{ matrix.qt }}-v2-
 
+      # Restore compiled objects so MSBuild only recompiles what changed since the cached commit.
+      # PDB/TLOG/ILK/LOG and link outputs are excluded: symbols once filled the runner disk,
+      # and binaries are cheap to re-link from cached objects while staying under the size cap.
+      - name: Objects cache.
+        id: cache-objects
+        if: ${{ !inputs.no_cache }}
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ${{ env.TBUILD }}\${{ env.REPO_NAME }}\out\**
+            !${{ env.TBUILD }}\${{ env.REPO_NAME }}\out\**\*.pdb
+            !${{ env.TBUILD }}\${{ env.REPO_NAME }}\out\**\*.tlog
+            !${{ env.TBUILD }}\${{ env.REPO_NAME }}\out\**\*.ilk
+            !${{ env.TBUILD }}\${{ env.REPO_NAME }}\out\**\*.log
+            !${{ env.TBUILD }}\${{ env.REPO_NAME }}\out\**\*.exe
+            !${{ env.TBUILD }}\${{ env.REPO_NAME }}\out\**\*.dll
+            !${{ env.TBUILD }}\${{ env.REPO_NAME }}\out\**\*.lib
+          key: ${{ runner.OS }}-${{ matrix.arch }}-objects-v1-${{ env.BUILD_CONFIG }}-${{ env.CACHE_KEY }}
+          restore-keys: ${{ runner.OS }}-${{ matrix.arch }}-objects-v1-${{ env.BUILD_CONFIG }}-
+
       # Remove once upstream prepare.py stops requesting mingw-w64-x86_64-diffutils.
       - name: Replace the removed MSYS2 diffutils package.
         shell: bash
@@ -358,6 +378,22 @@ jobs:
 
           cmake --build ..\out --config %BUILD_CONFIG% --parallel || exit /b 1
           ..\out\serein-tests\%BUILD_CONFIG%\test_serein.exe
+
+      # Save the freshly built objects (only on a restore miss, and only from a cache-writing run).
+      - name: Save the objects cache.
+        if: ${{ !inputs.no_cache && env.SAVE_CACHE == 'true' && steps.cache-objects.outputs.cache-hit != 'true' }}
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ${{ env.TBUILD }}\${{ env.REPO_NAME }}\out\**
+            !${{ env.TBUILD }}\${{ env.REPO_NAME }}\out\**\*.pdb
+            !${{ env.TBUILD }}\${{ env.REPO_NAME }}\out\**\*.tlog
+            !${{ env.TBUILD }}\${{ env.REPO_NAME }}\out\**\*.ilk
+            !${{ env.TBUILD }}\${{ env.REPO_NAME }}\out\**\*.log
+            !${{ env.TBUILD }}\${{ env.REPO_NAME }}\out\**\*.exe
+            !${{ env.TBUILD }}\${{ env.REPO_NAME }}\out\**\*.dll
+            !${{ env.TBUILD }}\${{ env.REPO_NAME }}\out\**\*.lib
+          key: ${{ steps.cache-objects.outputs.cache-primary-key }}
 
       - name: Smoke test.
         run: |
