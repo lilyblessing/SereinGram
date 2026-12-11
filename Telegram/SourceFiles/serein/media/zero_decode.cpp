@@ -26,7 +26,13 @@ static_assert(int(UserData::ContactStatus::NotContact) == kNotContactStatus);
 } // namespace
 bool BlockForPeer(not_null<PeerData*> peer) {
 	const auto user = peer->asUser();
-	if (!user || user->isBot()) {
+	// WHY: official service chats and a deleted account are never a
+	// non-contact the user asked to hide.
+	if (!user
+		|| user->isBot()
+		|| user->isInaccessible()
+		|| peer->isRepliesChat()
+		|| peer->isFreezeAppealChat()) {
 		return false;
 	}
 	if (!Serein::Hooks::Filters::HidesNonContacts(user)) {

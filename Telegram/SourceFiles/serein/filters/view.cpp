@@ -135,6 +135,10 @@ QString Searchable(not_null<HistoryItem*> item) {
 	const auto isContact = !user
 		|| user->isSelf()
 		|| user->isBot()
+		|| user->isServiceUser()
+		|| user->isRepliesChat()
+		|| user->isFreezeAppealChat()
+		|| user->isInaccessible()
 		|| user->contactStatus() != UserData::ContactStatus::NotContact;
 	const auto peerId = QString::number(SerializePeerId(peer->id));
 	const auto topicRoot = item->topicRootId();
