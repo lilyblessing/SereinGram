@@ -303,7 +303,7 @@ bool HiddenPeer(PeerData *peer) {
 		return false;
 	}
 	if ((peer->isBlocked()
-			|| LocalBlocked::For(&peer->session()).Contains(peer))
+			|| Serein::Filters::LocalBlocked::For(&peer->session()).Contains(peer))
 		&& config->hideBlocked) {
 		return true;
 	}
