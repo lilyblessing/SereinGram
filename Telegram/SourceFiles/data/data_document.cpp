@@ -7,6 +7,8 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 */
 #include "data/data_document.h"
 
+#include "serein/hooks/media/zero_decode.h"
+
 #include "data/data_document_resolver.h"
 #include "data/data_session.h"
 #include "data/data_streaming.h"
@@ -869,6 +871,11 @@ bool DocumentData::thumbnailFailed() const {
 }
 
 void DocumentData::loadThumbnail(Data::FileOrigin origin) {
+	if (Serein::Hooks::Media::BlockNonContactMedia(
+			&session().data(),
+			origin)) {
+		return;
+	}
 	const auto autoLoading = false;
 	const auto finalCheck = [=] {
 		if (const auto active = activeMediaView()) {
@@ -910,6 +917,11 @@ bool DocumentData::videoThumbnailLoading() const {
 }
 
 void DocumentData::loadVideoThumbnail(Data::FileOrigin origin) {
+	if (Serein::Hooks::Media::BlockNonContactMedia(
+			&session().data(),
+			origin)) {
+		return;
+	}
 	const auto autoLoading = false;
 	const auto finalCheck = [=] {
 		if (const auto active = activeMediaView()) {

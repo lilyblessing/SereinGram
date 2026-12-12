@@ -1,6 +1,7 @@
 #include "serein/hooks/links/open.h"
 
 #include "serein/links/model.h"
+#include "serein/links/phishing.h"
 #include "core/application.h"
 #include "core/click_handler_types.h"
 #include "core/file_utilities.h"
@@ -19,6 +20,37 @@ bool HandleExternalLink(const QString &url, const QVariant &context) {
 	const auto parsed = QUrl(url, QUrl::StrictMode);
 	if (parsed.scheme() != u"http"_q && parsed.scheme() != u"https"_q) {
 		return false;
+	}
+	if (const auto risk = Classify(url); risk != Risk::None) {
+		const auto click = context.value<ClickHandlerContext>();
+		const auto active = Core::App().activeWindow();
+		const auto window = active ? active : Core::App().activePrimaryWindow();
+		if (!click.show && !window) {
+			return true;
+		}
+		const auto show = [&](object_ptr<Ui::BoxContent> box) {
+			if (click.show) {
+				click.show->showBox(std::move(box));
+			} else if (window) {
+				window->show(std::move(box));
+				window->activate();
+			}
+		};
+		const auto destination = url;
+		show(Box([=](not_null<Ui::GenericBox*> box) {
+			Ui::ConfirmBox(box, {
+				.text = WarningText(risk),
+				.confirmed = [=](Fn<void()> close) {
+					close();
+					File::OpenUrl(destination);
+				},
+				.confirmText = tr::lng_open_link(),
+			});
+			const auto label = box->addRow(object_ptr<Ui::FlatLabel>(box,
+				rpl::single(destination), st::boxLabel));
+			label->setSelectable(true);
+		}));
+		return true;
 	}
 	const auto raw = ForDevice().Get(kRules);
 	const auto result = Rewrite(raw, url);

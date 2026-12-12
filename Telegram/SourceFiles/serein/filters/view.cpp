@@ -1,5 +1,7 @@
 #include "serein/hooks/filters/view.h"
 
+#include "serein/filters/archive.h"
+#include "serein/filters/blocked_peers.h"
 #include "serein/filters/hidden_messages.h"
 #include "serein/filters/model.h"
 #include "serein/filters/reveal.h"
@@ -17,7 +19,6 @@
 
 #include <QtCore/QCache>
 
-#include <algorithm>
 #include <array>
 
 namespace Serein::Filters {
@@ -34,6 +35,7 @@ struct Cached {
 	QString topic;
 	bool blocked = false;
 	bool outgoing = false;
+	bool isContact = false;
 	Result result;
 };
 
@@ -101,7 +103,7 @@ QString Searchable(not_null<HistoryItem*> item) {
 	if (raw.isEmpty()) {
 		return { .text = source };
 	}
-	const auto config = ReadRules(raw);
+	const auto config = CachedRules(raw);
 	const auto shared = ForDevice().Get(kSubscribedRules);
 	const auto forwarded = item->Get<HistoryMessageForwarded>();
 	const auto sources = std::array<PeerData*, 3>{
@@ -109,23 +111,35 @@ QString Searchable(not_null<HistoryItem*> item) {
 		forwarded ? forwarded->originalSender : nullptr,
 		item->viaBot(),
 	};
-	const auto hiddenAuthors = config
-		? config->hiddenAuthors
-		: std::vector<QString>();
+	const auto &hiddenAuthors = HiddenAuthorSet(raw);
 	auto author = QString();
 	auto blocked = false;
+	const auto &localBlocked = LocalBlocked::For(&item->history()->session());
 	for (const auto source : sources) {
 		if (!source) {
 			continue;
 		}
-		blocked = blocked || source->isBlocked();
+		// WHY: the peer cache alone misses historical blocks (Unknown state).
+		blocked = blocked || localBlocked.Contains(source)
+			|| source->isBlocked();
 		const auto id = QString::number(SerializePeerId(source->id));
-		if (std::find(hiddenAuthors.begin(), hiddenAuthors.end(), id)
-			!= hiddenAuthors.end()) {
+		if (hiddenAuthors.contains(id)) {
 			author = id;
 		}
 	}
 	const auto peer = item->history()->peer;
+	const auto user = peer->asUser();
+	// WHY: unknown, group, self and bot peers count as contacts, so neither
+	// a not-yet-loaded contact list nor chats with a bot or with Saved
+	// Messages can hide innocent messages.
+	const auto isContact = !user
+		|| user->isSelf()
+		|| user->isBot()
+		|| user->isServiceUser()
+		|| user->isRepliesChat()
+		|| user->isFreezeAppealChat()
+		|| user->isInaccessible()
+		|| user->contactStatus() != UserData::ContactStatus::NotContact;
 	const auto peerId = QString::number(SerializePeerId(peer->id));
 	const auto topicRoot = item->topicRootId();
 	const auto topic = (topicRoot && peer->isForum())
@@ -142,11 +156,12 @@ QString Searchable(not_null<HistoryItem*> item) {
 		&& cached->searchable == searchable
 		&& cached->author == author && cached->peer == peerId
 		&& cached->topic == topic
-		&& cached->blocked == blocked && cached->outgoing == item->out()) {
+		&& cached->blocked == blocked && cached->outgoing == item->out()
+		&& cached->isContact == isContact) {
 		return cached->result;
 	}
 	const auto result = Apply(raw, source, author, peerId, blocked,
-		item->out(), searchable, SharedRules(shared), topic);
+		item->out(), searchable, SharedRules(shared), topic, isContact);
 	Results().insert(key, new Cached{
 		.id = item->fullId(),
 		.config = raw,
@@ -158,11 +173,15 @@ QString Searchable(not_null<HistoryItem*> item) {
 		.topic = topic,
 		.blocked = blocked,
 		.outgoing = item->out(),
+		.isContact = isContact,
 		.result = result,
 	});
 	if (!result.error.isEmpty()) {
 		LOG(("Serein filter: %1 (message %2).")
 			.arg(result.error, QString::number(item->id.bare)));
+	}
+	if (result.hidden && !isContact) {
+		MaybeArchiveNonContact(item->history());
 	}
 	return result;
 }
@@ -190,13 +209,23 @@ QString Searchable(not_null<HistoryItem*> item) {
 	return { tr::lng_serein_message_hidden_locally(tr::now) };
 }
 
+} // namespace
+
 [[nodiscard]] TextWithEntities DisplayText(const Result &result) {
-	return result.hidden
+	if (!result.hidden) {
+		return result.text;
+	}
+	if (result.removed) {
+		return { u" "_q };
+	}
+	if (result.substituted) {
+		return result.substitution;
+	}
+	return result.placeholder.isEmpty()
 		? TextWithEntities{ tr::lng_serein_filter_hidden(tr::now) }
-		: result.text;
+		: TextWithEntities{ result.placeholder };
 }
 
-} // namespace
 } // namespace Serein::Filters
 
 namespace Serein::Hooks::Filters {
@@ -208,6 +237,13 @@ bool Hidden(HistoryItem *item) {
 			item->translatedTextWithLocalEntities()).hidden);
 }
 
+bool Removed(HistoryItem *item) {
+	return item
+		&& Serein::Filters::Project(
+			item,
+			item->translatedTextWithLocalEntities()).removed;
+}
+
 TextWithEntities DisplayText(
 		HistoryItem *item,
 		const TextWithEntities &source) {
@@ -215,30 +251,95 @@ TextWithEntities DisplayText(
 	if (item && HiddenLocally(item)) {
 		return HiddenLocallyText();
 	}
-	return Serein::Filters::DisplayText(Project(item, source));
+	auto result = Serein::Filters::DisplayText(Project(item, source));
+	if (item && !item->out()) {
+		// WHY: Same scope as non-contact hiding (Apply): the private-chat
+		// peer, not the sender — links of non-contact group members stay
+		// intact.
+		const auto user = item->history()->peer->asUser();
+		if (user && user->contactStatus()
+			== UserData::ContactStatus::NotContact) {
+			auto hadUrl = false;
+			for (auto i = int(result.entities.size()); i > 0; --i) {
+				const auto type = result.entities[i - 1].type();
+				if (type == EntityType::Url || type == EntityType::CustomUrl) {
+					result.entities.erase(result.entities.begin() + (i - 1));
+					hadUrl = true;
+				}
+			}
+			if (hadUrl) {
+				result.text += u"\n"_q
+					+ tr::lng_serein_link_from_non_contact(tr::now);
+			}
+		}
+	}
+	return result;
 }
 
 TextWithEntities ReplyText(
 		HistoryItem *quoted,
 		const TextWithEntities &text) {
-	if (quoted && Serein::Filters::HiddenLocally(quoted)) {
-		return Serein::Filters::HiddenLocallyText();
+	return DisplayText(quoted, text);
+}
+
+bool HidesNonContacts(PeerData *peer) {
+	if (!peer) {
+		return false;
 	}
-	return Hidden(quoted)
-		? TextWithEntities{ tr::lng_serein_filter_hidden(tr::now) }
-		: text;
+	return Serein::Filters::HidesNonContacts(
+		ForAccount(&peer->session()).Get(Serein::Filters::kRules));
 }
 
 bool HiddenPeer(PeerData *peer) {
-	if (!peer || !peer->isBlocked()) {
+	if (!peer) {
 		return false;
 	}
 	const auto raw = ForAccount(&peer->session()).Get(
 		Serein::Filters::kRules);
 	const auto config = raw.isEmpty()
 		? std::nullopt
-		: Serein::Filters::ReadRules(raw);
-	return config && config->enabled && config->hideBlocked;
+		: Serein::Filters::CachedRules(raw);
+	if (!config || !config->enabled) {
+		return false;
+	}
+	if ((peer->isBlocked()
+			|| Serein::Filters::LocalBlocked::For(&peer->session()).Contains(peer))
+		&& config->hideBlocked) {
+		return true;
+	}
+	const auto id = QString::number(SerializePeerId(peer->id));
+	return HiddenAuthorSet(raw).contains(id);
+}
+
+bool HiddenSender(HistoryItem *item) {
+	if (!item || item->isService()) {
+		return false;
+	}
+	const auto raw = ForAccount(&item->history()->session()).Get(
+		Serein::Filters::kRules);
+	const auto config = raw.isEmpty()
+		? std::nullopt
+		: Serein::Filters::CachedRules(raw);
+	if (!config || !config->enabled) {
+		return false;
+	}
+	const auto forwarded = item->Get<HistoryMessageForwarded>();
+	const auto sources = std::array<PeerData*, 3>{
+		item->from().get(),
+		forwarded ? forwarded->originalSender : nullptr,
+		item->viaBot(),
+	};
+	const auto &hiddenAuthors = HiddenAuthorSet(raw);
+	const auto contains = [&](const QString &id) {
+		return hiddenAuthors.contains(id);
+	};
+	for (const auto source : sources) {
+		if (source
+			&& contains(QString::number(SerializePeerId(source->id)))) {
+			return true;
+		}
+	}
+	return false;
 }
 
 } // namespace Serein::Hooks::Filters

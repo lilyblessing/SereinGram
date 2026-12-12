@@ -7,6 +7,8 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 */
 #include "data/data_document_media.h"
 
+#include "serein/hooks/media/zero_decode.h"
+
 #include "data/data_document.h"
 #include "data/data_document_resolver.h"
 #include "data/data_session.h"
@@ -240,6 +242,10 @@ Image *DocumentMedia::thumbnail() const {
 }
 
 void DocumentMedia::thumbnailWanted(Data::FileOrigin origin) {
+	if (Serein::Hooks::Media::BlockNonContactMedia(
+			&_owner->session().data(), origin)) {
+		return;
+	}
 	if (!_thumbnail) {
 		_owner->loadThumbnail(origin);
 	}
@@ -268,6 +274,10 @@ QSize DocumentMedia::videoThumbnailSize() const {
 }
 
 void DocumentMedia::videoThumbnailWanted(Data::FileOrigin origin) {
+	if (Serein::Hooks::Media::BlockNonContactMedia(
+			&_owner->session().data(), origin)) {
+		return;
+	}
 	if (_videoThumbnailBytes.isEmpty()) {
 		_owner->loadVideoThumbnail(origin);
 	}
@@ -303,6 +313,10 @@ void DocumentMedia::checkStickerLarge() {
 void DocumentMedia::automaticLoad(
 		Data::FileOrigin origin,
 		const HistoryItem *item) {
+	if (Serein::Hooks::Media::BlockNonContactMedia(
+			&_owner->session().data(), origin, item)) {
+		return;
+	}
 	if (_owner->status != FileReady
 		|| loaded()
 		|| _owner->uploading()

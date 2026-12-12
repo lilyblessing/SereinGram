@@ -7,6 +7,8 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 */
 #include "media/audio/media_audio.h"
 
+#include "serein/hooks/media/zero_decode.h"
+
 #include "media/audio/media_audio_ffmpeg_loader.h"
 #include "media/audio/media_child_ffmpeg_loader.h"
 #include "media/audio/media_audio_loaders.h"
@@ -672,6 +674,12 @@ void Mixer::play(
 		crl::time positionMs) {
 	Expects(externalData != nullptr);
 	Expects(audio.externalPlayId() != 0);
+	if (const auto document = audio.audio()) {
+		if (Serein::Hooks::Media::BlockNonContactAudio(
+				document, audio.contextId())) {
+			return;
+		}
+	}
 
 	setSongVolume(Core::App().settings().songVolume());
 	setVideoVolume(Core::App().settings().videoVolume());

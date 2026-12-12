@@ -54,6 +54,20 @@ inline const auto kKeywordAlerts = Option<QByteArray>{
 	"lng_serein_keyword_alerts",
 	0,
 	&ValidKeywordAlertsBytes };
+inline constexpr auto kArchiveNonContacts = Option<bool>{
+	"serein.archiveNonContacts",
+	Scope::Account,
+	false,
+	Category::Rules,
+	"lng_serein_archive_non_contacts",
+	0 };
+inline const auto kArchivedNonContacts = Option<QString>{
+	"serein.archivedNonContacts",
+	Scope::Account,
+	QString(),
+	Category::Rules,
+	"lng_serein_archive_non_contacts",
+	static_cast<unsigned>(Flag::Hidden) };
 
 inline void RegisterOptions(Registry &registry) {
 	Expects(registry.Add(kRules));
@@ -61,6 +75,8 @@ inline void RegisterOptions(Registry &registry) {
 	Expects(registry.Add(kSubscribedRules));
 	Expects(registry.Add(kHiddenMessages));
 	Expects(registry.Add(kKeywordAlerts));
+	Expects(registry.Add(kArchiveNonContacts));
+	Expects(registry.Add(kArchivedNonContacts));
 }
 
 } // namespace Serein::Filters

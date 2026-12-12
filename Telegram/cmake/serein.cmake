@@ -19,6 +19,9 @@ set(serein_sources
     serein/core/exchange.cpp
     serein/core/patterns.cpp
     serein/core/id_list.cpp
+    serein/schedule/model.cpp
+    serein/schedule/scheduler.cpp
+    serein/schedule/row.cpp
     serein/app/options.cpp
     serein/adapters/tdesktop/prefs.cpp
     serein/schema/codec.cpp
@@ -165,6 +168,7 @@ set(serein_sources
     serein/media/chat_downloads.cpp
     serein/media/download_names.cpp
     serein/media/force_preview.cpp
+    serein/media/zero_decode.cpp
     serein/media/sticker_rounding.cpp
     serein/media/voice_denoise.cpp
     serein/messages/format.cpp
@@ -183,6 +187,8 @@ set(serein_sources
     serein/messages/chinese_warmup.cpp
     serein/tests/menu_scenario.cpp
     serein/filters/model.cpp
+    serein/filters/blocked_peers.cpp
+    serein/filters/archive.cpp
     serein/filters/hidden_messages.cpp
     serein/filters/reveal.cpp
     serein/filters/view.cpp
@@ -191,6 +197,7 @@ set(serein_sources
     serein/filters/hide_message_menu.cpp
     serein/filters/menu.cpp
     serein/links/model.cpp
+    serein/links/phishing.cpp
     serein/links/open.cpp
     serein/links/settings.cpp
     serein/snapshot/rules.cpp

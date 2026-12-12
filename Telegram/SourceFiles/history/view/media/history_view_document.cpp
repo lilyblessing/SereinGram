@@ -7,6 +7,8 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 */
 #include "history/view/media/history_view_document.h"
 
+#include "serein/hooks/media/zero_decode.h"
+
 #include "base/random.h"
 #include "lang/lang_keys.h"
 #include "lottie/lottie_icon.h"
@@ -999,7 +1001,9 @@ void Document::draw(
 			const auto voiceData = _data->isVideoMessage()
 				? _data->round()
 				: _data->voice();
-			if (voiceData && voiceData->waveform.isEmpty()) {
+			if (voiceData && voiceData->waveform.isEmpty()
+				&& !Serein::Hooks::Media::BlockForPeer(
+					_realParent->history()->peer)) {
 				if (loaded) {
 					Local::countVoiceWaveform(_dataMedia.get());
 				}
@@ -1148,7 +1152,9 @@ void Document::validateThumbnail(
 	const auto normal = good ? good : _dataMedia->thumbnail();
 	const auto blurred = _dataMedia->thumbnailInline();
 	if (!normal && !blurred) {
-		if (_data->isSvgImage()) {
+		if (_data->isSvgImage()
+			&& !Serein::Hooks::Media::BlockForPeer(
+				_realParent->history()->peer)) {
 			_dataMedia->goodThumbnailWanted();
 			Data::DocumentMedia::CheckGoodThumbnail(_data);
 		}
