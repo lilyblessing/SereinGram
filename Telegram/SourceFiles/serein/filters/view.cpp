@@ -1,6 +1,7 @@
 #include "serein/hooks/filters/view.h"
 
 #include "serein/filters/archive.h"
+#include "serein/filters/blocked_peers.h"
 #include "serein/filters/hidden_messages.h"
 #include "serein/filters/model.h"
 #include "serein/filters/reveal.h"
@@ -18,7 +19,6 @@
 
 #include <QtCore/QCache>
 
-#include <algorithm>
 #include <array>
 
 namespace Serein::Filters {
@@ -111,19 +111,19 @@ QString Searchable(not_null<HistoryItem*> item) {
 		forwarded ? forwarded->originalSender : nullptr,
 		item->viaBot(),
 	};
-	const auto hiddenAuthors = config
-		? config->hiddenAuthors
-		: std::vector<QString>();
+	const auto &hiddenAuthors = HiddenAuthorSet(raw);
 	auto author = QString();
 	auto blocked = false;
+	const auto &localBlocked = LocalBlocked::For(&item->history()->session());
 	for (const auto source : sources) {
 		if (!source) {
 			continue;
 		}
-		blocked = blocked || source->isBlocked();
+		// WHY: the peer cache alone misses historical blocks (Unknown state).
+		blocked = blocked || localBlocked.Contains(source)
+			|| source->isBlocked();
 		const auto id = QString::number(SerializePeerId(source->id));
-		if (std::find(hiddenAuthors.begin(), hiddenAuthors.end(), id)
-			!= hiddenAuthors.end()) {
+		if (hiddenAuthors.contains(id)) {
 			author = id;
 		}
 	}
@@ -302,14 +302,13 @@ bool HiddenPeer(PeerData *peer) {
 	if (!config || !config->enabled) {
 		return false;
 	}
-	if (peer->isBlocked() && config->hideBlocked) {
+	if ((peer->isBlocked()
+			|| LocalBlocked::For(&peer->session()).Contains(peer))
+		&& config->hideBlocked) {
 		return true;
 	}
 	const auto id = QString::number(SerializePeerId(peer->id));
-	return std::find(
-		config->hiddenAuthors.begin(),
-		config->hiddenAuthors.end(),
-		id) != config->hiddenAuthors.end();
+	return HiddenAuthorSet(raw).contains(id);
 }
 
 bool HiddenSender(HistoryItem *item) {
@@ -330,11 +329,9 @@ bool HiddenSender(HistoryItem *item) {
 		forwarded ? forwarded->originalSender : nullptr,
 		item->viaBot(),
 	};
+	const auto &hiddenAuthors = HiddenAuthorSet(raw);
 	const auto contains = [&](const QString &id) {
-		return std::find(
-			config->hiddenAuthors.begin(),
-			config->hiddenAuthors.end(),
-			id) != config->hiddenAuthors.end();
+		return hiddenAuthors.contains(id);
 	};
 	for (const auto source : sources) {
 		if (source

@@ -187,6 +187,7 @@ set(serein_sources
     serein/messages/chinese_warmup.cpp
     serein/tests/menu_scenario.cpp
     serein/filters/model.cpp
+    serein/filters/blocked_peers.cpp
     serein/filters/archive.cpp
     serein/filters/hidden_messages.cpp
     serein/filters/reveal.cpp

@@ -193,6 +193,20 @@ std::optional<FilterRules> CachedRules(const QByteArray &raw) {
 	return parsed;
 }
 
+const QSet<QString> &HiddenAuthorSet(const QByteArray &raw) {
+	static auto cachedRaw = QByteArray();
+	static auto cachedSet = QSet<QString>();
+	if (raw != cachedRaw) {
+		cachedRaw = raw;
+		const auto config = CachedRules(raw);
+		cachedSet = config
+			? QSet<QString>(config->hiddenAuthors.begin(),
+				config->hiddenAuthors.end())
+			: QSet<QString>();
+	}
+	return cachedSet;
+}
+
 std::optional<std::vector<FilterRule>> ReadRuleList(const QByteArray &raw) {
 	if (raw.size() > kMaxConfigBytes) {
 		return std::nullopt;
@@ -318,7 +332,7 @@ Result Apply(
 		}
 		return result;
 	}
-	if (contains(config->hiddenAuthors, author)) {
+	if (HiddenAuthorSet(raw).contains(author)) {
 		const auto &action = config->hiddenAuthorsAction;
 		result.hidden = true;
 		if (action == u"remove"_q) {
