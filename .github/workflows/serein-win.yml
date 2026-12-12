@@ -57,6 +57,10 @@ on:
         description: Upload the built artifacts so they can be downloaded.
         type: boolean
         default: true
+      no_cache:
+        description: Ignore the restored caches and rebuild the dependencies.
+        type: boolean
+        default: false
   workflow_call:
     inputs:
       arch:
