@@ -22,5 +22,9 @@ namespace Serein::Hooks::Filters {
 [[nodiscard]] rpl::producer<QString> HiddenMessagesValue(gsl::not_null<Main::Session*> session);
 [[nodiscard]] QByteArray KeywordAlerts(gsl::not_null<Main::Session*> session);
 [[nodiscard]] rpl::producer<QByteArray> KeywordAlertsValue(gsl::not_null<Main::Session*> session);
+[[nodiscard]] bool ArchiveNonContacts(gsl::not_null<Main::Session*> session);
+[[nodiscard]] rpl::producer<bool> ArchiveNonContactsValue(gsl::not_null<Main::Session*> session);
+[[nodiscard]] QString ArchivedNonContacts(gsl::not_null<Main::Session*> session);
+[[nodiscard]] rpl::producer<QString> ArchivedNonContactsValue(gsl::not_null<Main::Session*> session);
 
 } // namespace Serein::Hooks::Filters

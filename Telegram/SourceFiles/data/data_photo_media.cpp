@@ -7,6 +7,8 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 */
 #include "data/data_photo_media.h"
 
+#include "serein/hooks/media/zero_decode.h"
+
 #include "data/data_file_origin.h"
 #include "data/data_session.h"
 #include "history/history.h"
@@ -80,6 +82,10 @@ auto PhotoMedia::resolveLoadedImage(PhotoSize size) const
 }
 
 void PhotoMedia::wanted(PhotoSize size, Data::FileOrigin origin) {
+	if (Serein::Hooks::Media::BlockNonContactMedia(
+			&_owner->session().data(), origin)) {
+		return;
+	}
 	const auto index = _owner->validSizeIndex(size);
 	if (!_images[index].data || _images[index].goodFor < size) {
 		_owner->load(size, origin);
@@ -128,6 +134,10 @@ QSize PhotoMedia::videoSize(PhotoSize size) const {
 }
 
 void PhotoMedia::videoWanted(PhotoSize size, Data::FileOrigin origin) {
+	if (Serein::Hooks::Media::BlockNonContactMedia(
+			&_owner->session().data(), origin)) {
+		return;
+	}
 	if (videoContent(size).isEmpty()) {
 		_owner->loadVideo(size, origin);
 	}
@@ -173,6 +183,9 @@ void PhotoMedia::automaticLoad(
 void PhotoMedia::automaticLoad(
 		FileOrigin origin,
 		not_null<PeerData*> peer) {
+	if (Serein::Hooks::Media::BlockForPeer(peer)) {
+		return;
+	}
 	if (loaded() || _owner->cancelled()) {
 		return;
 	}

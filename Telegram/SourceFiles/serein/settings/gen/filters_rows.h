@@ -12,6 +12,17 @@
 
 namespace Serein::Filters {
 
+inline const auto kToggleRows = std::array<ToggleRow, 1>{ {
+	{
+		.option = &kArchiveNonContacts,
+		.title = tr::lng_serein_archive_non_contacts,
+		.id = u"serein/filters/archive-non-contacts"_q,
+		.keywords = { u"archive"_q, u"non-contact"_q, u"privacy"_q },
+		.icon = &st::menuIconArchive,
+		.tile = &st::settingsIconBg2,
+		.about = tr::lng_serein_archive_non_contacts_about,
+	},
+} };
 
 struct CustomRows {
 	CustomRow filters;
@@ -27,6 +38,7 @@ inline void AddLayout(
 	custom.ruleSubscription();
 	custom.hiddenMessages();
 	custom.keywordAlerts();
+	AddToggle(builder, kToggleRows[0]);
 }
 
 inline constexpr auto kSubpageTitle = &tr::lng_serein_rules;

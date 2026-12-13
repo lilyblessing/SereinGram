@@ -3,12 +3,19 @@
 #include "serein/filters/model.h"
 #include "serein/filters/subscription.h"
 
+#include "data/data_peer.h"
+#include "data/data_peer_id.h"
+#include "data/data_session.h"
+#include "info/profile/info_profile_values.h"
 #include "lang/lang_keys.h"
 #include "main/main_session.h"
 
 #include "serein/core/options.h"
 
+#include "settings/settings_common.h"
+
 #include "ui/boxes/confirm_box.h"
+#include "ui/controls/userpic_button.h"
 #include "ui/layers/generic_box.h"
 #include "ui/widgets/buttons.h"
 #include "ui/widgets/checkbox.h"
@@ -22,6 +29,7 @@
 #include <QtWidgets/QApplication>
 
 #include "styles/style_layers.h"
+#include "styles/style_serein.h"
 #include "styles/style_settings.h"
 
 #include <algorithm>
@@ -77,6 +85,18 @@ void Saved(
 	}
 }
 
+// WHY: unknown values must fall back to "hide" so the shown value matches
+// what ActionBox preselects for the same stored string.
+[[nodiscard]] QString ActionLabel(const QString &action) {
+	return (action == u"mask"_q)
+		? tr::lng_serein_filter_mask_message(tr::now)
+		: (action == u"replace"_q)
+		? tr::lng_serein_filter_replace_message(tr::now)
+		: (action == u"remove"_q)
+		? tr::lng_serein_filter_remove(tr::now)
+		: tr::lng_serein_filter_hide(tr::now);
+}
+
 void PreviewBox(not_null<Ui::GenericBox*> box, FilterRules config) {
 	box->setTitle(tr::lng_serein_filter_preview());
 
@@ -99,9 +119,9 @@ void PreviewBox(not_null<Ui::GenericBox*> box, FilterRules config) {
 			text, QString(), QString(), false, false, text.text,
 			ReadRuleList(ForDevice().Get(kSubscribedRules)).value_or(
 				std::vector<FilterRule>()));
-		result->setText(!value.error.isEmpty() ? value.error
-			: value.hidden ? tr::lng_serein_filter_hidden(tr::now)
-			: value.text.text);
+		result->setText(!value.error.isEmpty()
+			? value.error
+			: Serein::Filters::DisplayText(value).text);
 	};
 	input->changes() | rpl::on_next(preview, input->lifetime());
 	box->addButton(tr::lng_serein_filter_preview(), preview);
@@ -115,6 +135,7 @@ void RuleBox(
 		int index,
 		Fn<void(FilterRules)> changed) {
 	box->setTitle(tr::lng_serein_filter_rule());
+	box->setWidth(st::boxWideWidth);
 
 	const auto count = int(current.rules.size());
 	const auto original = (index < count)
@@ -129,6 +150,7 @@ void RuleBox(
 			int maximum) {
 		box->addRow(object_ptr<Ui::FlatLabel>(
 			box, std::move(label), st::boxLabel));
+		box->addSkip(st::boxLittleSkip);
 		const auto input = box->addRow(object_ptr<Ui::InputField>(
 			box, st::defaultInputField, Ui::InputField::Mode::SingleLine,
 			rpl::single(QString()), value));
@@ -157,18 +179,20 @@ void RuleBox(
 	auto toggles = std::vector<Ui::Checkbox*>();
 	for (const auto &[member, label] : flags) {
 		toggles.push_back(box->addRow(object_ptr<Ui::Checkbox>(
-			box, label, original.*member)));
+			box, label, original.*member, st::defaultBoxCheckbox)));
 	}
-	const auto actions = QStringList{ u"mask"_q, u"replace"_q, u"hide"_q };
+	const auto actions = QStringList{ u"mask"_q, u"replace"_q, u"hide"_q, u"remove"_q };
 	const auto group = std::make_shared<Ui::RadiobuttonGroup>(
 		std::max(int(actions.indexOf(original.action)), 0));
 	const auto labels = std::array{
 		tr::lng_serein_filter_mask(tr::now),
 		tr::lng_serein_filter_replace(tr::now),
 		tr::lng_serein_filter_hide(tr::now),
+		tr::lng_serein_filter_remove(tr::now),
 	};
 	for (auto i = 0; i != int(labels.size()); ++i) {
-		box->addRow(object_ptr<Ui::Radiobutton>(box, group, i, labels[i]));
+		box->addRow(object_ptr<Ui::Radiobutton>(
+			box, group, i, labels[i], st::defaultBoxCheckbox));
 	}
 	const auto collect = [=] {
 		auto rule = original;
@@ -231,6 +255,78 @@ void RuleBox(
 	box->addButton(tr::lng_cancel(), [=] { box->closeBox(); });
 }
 
+void ActionBox(
+		not_null<Ui::GenericBox*> box,
+		not_null<Main::Session*> session,
+		FilterRules current,
+		QString FilterRules::*action,
+		QString FilterRules::*replacement,
+		Fn<void(FilterRules)> changed) {
+	box->setTitle((action == &FilterRules::hideBlockedAction)
+		? tr::lng_serein_filter_blocked_action()
+		: (action == &FilterRules::nonContactsAction)
+			? tr::lng_serein_filter_non_contacts_action()
+			: tr::lng_serein_filter_authors_action());
+	box->setWidth(st::boxWideWidth);
+
+	const auto actions = QStringList{
+		u"mask"_q, u"replace"_q, u"hide"_q, u"remove"_q };
+	const auto stored = current.*action;
+	const auto found = int(actions.indexOf(stored));
+	const auto group = std::make_shared<Ui::RadiobuttonGroup>(
+		found >= 0 ? found : int(actions.indexOf(u"hide"_q)));
+	const auto labels = std::array{
+		tr::lng_serein_filter_mask_message(tr::now),
+		tr::lng_serein_filter_replace_message(tr::now),
+		tr::lng_serein_filter_hide(tr::now),
+		tr::lng_serein_filter_remove(tr::now),
+	};
+	for (auto i = 0; i != int(labels.size()); ++i) {
+		box->addRow(object_ptr<Ui::Radiobutton>(
+			box, group, i, labels[i], st::defaultBoxCheckbox));
+	}
+	box->addRow(object_ptr<Ui::FlatLabel>(
+		box, tr::lng_serein_filter_replacement(), st::boxLabel));
+	box->addSkip(st::boxLittleSkip);
+	const auto field = box->addRow(object_ptr<Ui::InputField>(
+		box, st::defaultInputField, Ui::InputField::Mode::SingleLine,
+		rpl::single(QString()), current.*replacement));
+	field->setMaxLength(4096);
+	box->addButton(tr::lng_settings_save(), [=] {
+		auto updated = current;
+		updated.*action = actions[group->current()];
+		updated.*replacement = field->getLastText();
+		if (Save(box, session, current, updated)) {
+			Saved(session, changed);
+			box->closeBox();
+		}
+	});
+	box->addButton(tr::lng_close(), [=] { box->closeBox(); });
+}
+
+void PlaceholderBox(
+		not_null<Ui::GenericBox*> box,
+		not_null<Main::Session*> session,
+		FilterRules current,
+		Fn<void(FilterRules)> changed) {
+	box->setTitle(tr::lng_serein_filter_placeholder());
+	box->addRow(object_ptr<Ui::FlatLabel>(
+		box, tr::lng_serein_filter_placeholder_about(), st::boxLabel));
+	const auto field = box->addRow(object_ptr<Ui::InputField>(
+		box, st::defaultInputField, Ui::InputField::Mode::SingleLine,
+		rpl::single(QString()), current.hiddenPlaceholder));
+	field->setMaxLength(4096);
+	box->addButton(tr::lng_settings_save(), [=] {
+		auto updated = current;
+		updated.hiddenPlaceholder = field->getLastText();
+		if (Save(box, session, current, updated)) {
+			Saved(session, changed);
+			box->closeBox();
+		}
+	});
+	box->addButton(tr::lng_cancel(), [=] { box->closeBox(); });
+}
+
 void PeerListBox(
 		not_null<Ui::GenericBox*> box,
 		not_null<Main::Session*> session,
@@ -240,28 +336,59 @@ void PeerListBox(
 	box->setTitle((member == &FilterRules::hiddenAuthors)
 		? tr::lng_serein_filter_hidden_authors()
 		: tr::lng_serein_filter_excluded_chats());
+	const auto forAuthors = (member == &FilterRules::hiddenAuthors);
 	box->addRow(object_ptr<Ui::FlatLabel>(box,
-		tr::lng_serein_filter_id_help(), st::boxLabel));
-	const auto input = box->addRow(object_ptr<Ui::InputField>(
-		box, st::defaultInputField, Ui::InputField::Mode::SingleLine,
-		tr::lng_serein_filter_add_id()));
-	input->setMaxLength(20);
-	box->addButton(tr::lng_serein_filter_add(), [=] {
-		const auto id = input->getLastText().trimmed();
-		auto updated = current;
-		auto &list = updated.*member;
-		if (std::find(list.begin(), list.end(), id) == list.end()) {
-			list.push_back(id);
-		}
-		if (Save(box, session, current, updated)) {
-			Saved(session, changed);
-			box->closeBox();
-		}
-	});
+		forAuthors
+			? tr::lng_serein_filter_id_help_remove()
+			: tr::lng_serein_filter_id_help(), st::boxLabel));
+	if (!forAuthors) {
+		const auto input = box->addRow(object_ptr<Ui::InputField>(
+			box, st::defaultInputField, Ui::InputField::Mode::SingleLine,
+			tr::lng_serein_filter_add_id()));
+		input->setMaxLength(20);
+		box->addButton(tr::lng_serein_filter_add(), [=] {
+			const auto id = input->getLastText().trimmed();
+			auto updated = current;
+			auto &list = updated.*member;
+			if (std::find(list.begin(), list.end(), id) == list.end()) {
+				list.push_back(id);
+			}
+			if (Save(box, session, current, updated)) {
+				Saved(session, changed);
+				box->closeBox();
+			}
+		});
+	}
 	const auto &list = current.*member;
 	for (auto index = 0; index != int(list.size()); ++index) {
+		const auto key = list[index];
+		auto ok = false;
+		const auto id = DeserializePeerId(key.toULongLong(&ok));
+		const auto peer = (ok
+			&& id
+			&& (peerIsUser(id) || peerIsChat(id) || peerIsChannel(id))
+			&& peerToBareMTPInt(id).v > 0
+			&& QString::number(SerializePeerId(id)) == key)
+			? session->data().peerLoaded(id)
+			: nullptr;
 		const auto row = box->addRow(object_ptr<Ui::SettingsButton>(
-			box, rpl::single(list[index]), st::settingsButtonNoIcon));
+			box,
+			peer
+				? Info::Profile::NameValue(peer)
+				: rpl::single(key),
+			peer ? st::settingsButton : st::settingsButtonNoIcon));
+		if (peer) {
+			const auto avatar = Ui::CreateChild<Ui::UserpicButton>(
+				row,
+				peer,
+				st::sereinFilterPeerUserpic);
+			avatar->setAttribute(Qt::WA_TransparentForMouseEvents);
+			row->sizeValue() | rpl::on_next([=](QSize size) {
+				avatar->moveToLeft(
+					st::sereinFilterPeerUserpicLeft,
+					(size.height() - avatar->height()) / 2);
+			}, avatar->lifetime());
+		}
 		row->setClickedCallback([=] {
 			auto updated = current;
 			auto &values = updated.*member;
@@ -353,6 +480,7 @@ void FiltersBox(
 		not_null<Ui::GenericBox*> box,
 		not_null<Main::Session*> session) {
 	box->setTitle(tr::lng_serein_filters());
+	box->setWidth(st::boxWideWidth);
 
 	const auto initial = ReadFilters(session);
 	if (!initial) {
@@ -363,9 +491,14 @@ void FiltersBox(
 	}
 	box->addRow(object_ptr<Ui::FlatLabel>(
 		box, tr::lng_serein_filters_about(), st::boxLabel));
+	box->addSkip(st::boxLittleSkip);
 	const auto state = box->lifetime().make_state<
 		rpl::variable<FilterRules>>(*initial);
-	const auto rows = box->addRow(object_ptr<Ui::VerticalLayout>(box));
+	// WHY: zero margins give the rows the full box width; SettingsButton keeps
+	// its own padding, and rows->clear() must not touch the label above.
+	const auto rows = box->addRow(
+		object_ptr<Ui::VerticalLayout>(box),
+		style::margins());
 	const auto changed = crl::guard(box, [=](FilterRules value) {
 		crl::on_main(box, [=] { *state = value; });
 	});
@@ -380,15 +513,50 @@ void FiltersBox(
 			row->setClickedCallback(std::move(click));
 			return row;
 		};
-		for (const auto &[member, label] : std::array{
-			std::pair(&FilterRules::enabled,
-				tr::lng_serein_filter_enabled(tr::now)),
-			std::pair(&FilterRules::filterOutgoing,
-				tr::lng_serein_filter_outgoing(tr::now)),
-			std::pair(&FilterRules::hideBlocked,
-				tr::lng_serein_filter_blocked(tr::now)),
-			std::pair(&FilterRules::stripZalgo,
-				tr::lng_serein_filter_zalgo(tr::now)),
+		const auto addAction = [&](
+				QString text,
+				const QString &action,
+				Fn<void()> click) {
+			const auto row = ::Settings::AddButtonWithLabel(
+				rows,
+				rpl::single(std::move(text)),
+				rpl::single(ActionLabel(action)),
+				st::settingsButtonNoIcon);
+			row->setClickedCallback(std::move(click));
+		};
+		// WHY: a local struct keeps the about phrase with its toggle without
+		// pulling in <tuple> for a one-off array of triples.
+		struct FilterToggle {
+			bool FilterRules::*member;
+			QString label;
+			tr::phrase<> about;
+		};
+		for (const auto &[member, label, about] : std::array{
+			FilterToggle{
+				&FilterRules::enabled,
+				tr::lng_serein_filter_enabled(tr::now),
+				tr::lng_serein_filter_enabled_about,
+			},
+			FilterToggle{
+				&FilterRules::filterOutgoing,
+				tr::lng_serein_filter_outgoing(tr::now),
+				tr::lng_serein_filter_outgoing_about,
+			},
+			FilterToggle{
+				&FilterRules::hideBlocked,
+				tr::lng_serein_filter_blocked(tr::now),
+				tr::lng_serein_filter_blocked_about,
+			},
+			FilterToggle{
+				&FilterRules::hideNonContacts,
+				tr::lng_serein_filter_non_contacts(tr::now),
+				tr::lng_serein_filter_non_contacts_about,
+			},
+			FilterToggle{
+				&FilterRules::stripZalgo,
+				tr::lng_serein_filter_zalgo(tr::now),
+				tr::lng_serein_filter_zalgo_about,
+			},
 		}) {
 			const auto row = add(label, nullptr);
 			row->toggleOn(rpl::single(current.*member));
@@ -399,6 +567,30 @@ void FiltersBox(
 					Saved(session, changed);
 				}
 			}, row->lifetime());
+			rows->add(object_ptr<Ui::FlatLabel>(
+				rows,
+				about(),
+				st::sereinSettingsAbout),
+				st::sereinSettingsAboutPlainPadding);
+			if (member == &FilterRules::hideBlocked) {
+				addAction(
+					tr::lng_serein_filter_blocked_action(tr::now),
+					current.hideBlockedAction,
+					[=] {
+						box->uiShow()->showBox(Box(ActionBox, session, current,
+							&FilterRules::hideBlockedAction,
+							&FilterRules::hideBlockedReplacement, changed));
+					});
+			} else if (member == &FilterRules::hideNonContacts) {
+				addAction(
+					tr::lng_serein_filter_non_contacts_action(tr::now),
+					current.nonContactsAction,
+					[=] {
+						box->uiShow()->showBox(Box(ActionBox, session, current,
+							&FilterRules::nonContactsAction,
+							&FilterRules::hiddenPlaceholder, changed));
+					});
+			}
 		}
 		for (const auto &[member, label] : std::array{
 			std::pair(IdList(&FilterRules::hiddenAuthors),
@@ -410,6 +602,25 @@ void FiltersBox(
 				box->uiShow()->showBox(Box(PeerListBox,
 					session, current, member, changed));
 			});
+			if (member == IdList(&FilterRules::hiddenAuthors)) {
+				addAction(
+					tr::lng_serein_filter_authors_action(tr::now),
+					current.hiddenAuthorsAction,
+					[=] {
+						box->uiShow()->showBox(Box(ActionBox, session, current,
+							&FilterRules::hiddenAuthorsAction,
+							&FilterRules::hiddenAuthorsReplacement, changed));
+					});
+				add(tr::lng_serein_filter_placeholder(tr::now), [=] {
+					box->uiShow()->showBox(Box(
+						PlaceholderBox, session, current, changed));
+				});
+				rows->add(object_ptr<Ui::FlatLabel>(
+					rows,
+					tr::lng_serein_filter_placeholder_about(),
+					st::sereinSettingsAbout),
+					st::sereinSettingsAboutPlainPadding);
+			}
 		}
 		const auto count = int(current.rules.size());
 		for (auto i = 0; i != count; ++i) {
@@ -446,6 +657,11 @@ void FiltersBox(
 				: QString()), [=] {
 			box->uiShow()->showBox(Box(SubscriptionBox));
 		});
+		rows->add(object_ptr<Ui::FlatLabel>(
+			rows,
+			tr::lng_serein_filter_subscription_about(),
+			st::sereinSettingsAbout),
+			st::sereinSettingsAboutPlainPadding);
 		if (const auto count = HiddenMessageSet(hidden).size()) {
 			add(tr::lng_serein_hidden_messages_show_all(tr::now)
 				+ u" ("_q + QString::number(count) + ')', [=] {
