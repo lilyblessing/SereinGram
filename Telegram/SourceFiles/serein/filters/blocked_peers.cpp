@@ -29,7 +29,7 @@ LocalBlocked &LocalBlocked::For(not_null<Main::Session*> session) {
 	}
 	const auto i = states.emplace(
 		session,
-		std::make_unique<LocalBlocked>(session)).first;
+		std::unique_ptr<LocalBlocked>(new LocalBlocked(session))).first;
 	session->lifetime().add([=] { states.erase(session); });
 	return *i->second;
 }
@@ -167,7 +167,8 @@ bool LocalBlocked::Contains(not_null<PeerData*> peer) const {
 namespace Serein::Hooks::Filters {
 
 void EnsureLocalBlocked(not_null<Main::Session*> session) {
-	Serein::Filters::LocalBlocked::For(session);
+	[[maybe_unused]] const auto &ensured
+		= Serein::Filters::LocalBlocked::For(session);
 }
 
 } // namespace Serein::Hooks::Filters

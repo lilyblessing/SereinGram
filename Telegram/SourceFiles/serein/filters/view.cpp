@@ -308,7 +308,7 @@ bool HiddenPeer(PeerData *peer) {
 		return true;
 	}
 	const auto id = QString::number(SerializePeerId(peer->id));
-	return HiddenAuthorSet(raw).contains(id);
+	return Serein::Filters::HiddenAuthorSet(raw).contains(id);
 }
 
 bool HiddenSender(HistoryItem *item) {
@@ -329,7 +329,7 @@ bool HiddenSender(HistoryItem *item) {
 		forwarded ? forwarded->originalSender : nullptr,
 		item->viaBot(),
 	};
-	const auto &hiddenAuthors = HiddenAuthorSet(raw);
+	const auto &hiddenAuthors = Serein::Filters::HiddenAuthorSet(raw);
 	const auto contains = [&](const QString &id) {
 		return hiddenAuthors.contains(id);
 	};
