@@ -2,8 +2,9 @@
 
 #include <gsl/pointers>
 
-namespace Data {
 class PeerData;
+
+namespace Data {
 class Session;
 } // namespace Data
 namespace Main {
@@ -18,7 +19,7 @@ public:
 	static void Refresh(Data::Session &data);
 	static void RefreshAffected(
 		Data::Session &data,
-		not_null<Data::PeerData*> peer);
+		not_null<PeerData*> peer);
 
 };
 

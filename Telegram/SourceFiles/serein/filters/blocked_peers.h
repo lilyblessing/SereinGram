@@ -9,9 +9,7 @@
 
 #include <unordered_set>
 
-namespace Data {
 class PeerData;
-} // namespace Data
 
 namespace Main {
 class Session;

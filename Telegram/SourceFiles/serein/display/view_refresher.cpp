@@ -55,13 +55,13 @@ void ViewRefresher::Refresh(Data::Session &data) {
 
 void ViewRefresher::RefreshAffected(
 		Data::Session &data,
-		not_null<Data::PeerData*> peer) {
+		not_null<PeerData*> peer) {
 	auto ids = std::vector<FullMsgId>();
 	for (const auto &peerMessages : data._messages) {
 		for (const auto &message : peerMessages.second) {
 			const auto item = message.second;
 			const auto forwarded = item->Get<HistoryMessageForwarded>();
-			const auto sources = std::array<Data::PeerData*, 3>{
+			const auto sources = std::array<PeerData*, 3>{
 				item->from().get(),
 				forwarded ? forwarded->originalSender : nullptr,
 				item->viaBot(),
