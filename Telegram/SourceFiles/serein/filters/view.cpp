@@ -251,29 +251,7 @@ TextWithEntities DisplayText(
 	if (item && HiddenLocally(item)) {
 		return HiddenLocallyText();
 	}
-	auto result = Serein::Filters::DisplayText(Project(item, source));
-	if (item && !item->out()) {
-		// WHY: Same scope as non-contact hiding (Apply): the private-chat
-		// peer, not the sender — links of non-contact group members stay
-		// intact.
-		const auto user = item->history()->peer->asUser();
-		if (user && user->contactStatus()
-			== UserData::ContactStatus::NotContact) {
-			auto hadUrl = false;
-			for (auto i = int(result.entities.size()); i > 0; --i) {
-				const auto type = result.entities[i - 1].type();
-				if (type == EntityType::Url || type == EntityType::CustomUrl) {
-					result.entities.erase(result.entities.begin() + (i - 1));
-					hadUrl = true;
-				}
-			}
-			if (hadUrl) {
-				result.text += u"\n"_q
-					+ tr::lng_serein_link_from_non_contact(tr::now);
-			}
-		}
-	}
-	return result;
+	return Serein::Filters::DisplayText(Project(item, source));
 }
 
 TextWithEntities ReplyText(

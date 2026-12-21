@@ -1336,4 +1336,3 @@
 "lng_serein_link_spoof" = "該網址疑似仿冒 Telegram，跳轉可能導致帳號被盜";
 "lng_serein_link_punycode" = "該網址使用可疑字元或偽裝網域，可能是仿冒 Telegram，跳轉可能導致帳號被盜";
 "lng_serein_link_login_lure" = "可能是仿冒登入頁，切勿輸入驗證碼";
-"lng_serein_link_from_non_contact" = "該連結來自陌生聯絡人，已停用";

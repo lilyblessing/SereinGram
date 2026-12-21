@@ -1340,4 +1340,3 @@ Telegram/cmake/td_lang.cmake. Every key uses the lng_serein_ prefix.
 "lng_serein_link_spoof" = "This site may be impersonating Telegram - opening it could get your account stolen.";
 "lng_serein_link_punycode" = "This site uses suspicious characters or a disguised domain and may be impersonating Telegram - opening it could get your account stolen.";
 "lng_serein_link_login_lure" = "This may be a fake login page - never enter your verification code here.";
-"lng_serein_link_from_non_contact" = "This link came from a non-contact and has been disabled.";
