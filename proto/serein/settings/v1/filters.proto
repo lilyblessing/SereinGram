@@ -63,4 +63,21 @@ message FilterSettings {
     custom_ui: true
     validator: "ValidKeywordAlertsBytes"
   }];
+  // Archive non-contact private chats once after a message is filtered.
+  // This is a server-side folder change and syncs to all devices.
+  optional bool archive_non_contacts = 6 [(serein.options.v1.field) = {
+    title: "lng_serein_archive_non_contacts"
+    default_bool: false
+    icon: "menuIconArchive"
+    keywords: [
+      "archive",
+      "non-contact",
+      "privacy"
+    ]
+  }];
+  // Persisted ids of chats already auto-archived, so a manual un-archive sticks.
+  optional string archived_non_contacts = 7 [(serein.options.v1.field) = {
+    title: "lng_serein_archive_non_contacts"
+    hidden: true
+  }];
 }

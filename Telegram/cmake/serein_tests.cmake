@@ -106,6 +106,7 @@ set(serein_test_sources
     serein/core/exchange.cpp
     serein/core/patterns.cpp
     serein/core/id_list.cpp
+    serein/schedule/model.cpp
     serein/interface/main_menu_model.cpp
     serein/interface/punctuation.cpp
     serein/menu/model.cpp
@@ -121,6 +122,7 @@ set(serein_test_sources
     serein/chats/shown_order.cpp
     serein/filters/model.cpp
     serein/filters/hidden_messages.cpp
+    serein/tests/test_zero_decode.cpp
     serein/links/model.cpp
     serein/snapshot/rules.cpp
 )

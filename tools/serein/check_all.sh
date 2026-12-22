@@ -49,6 +49,7 @@ if have npx "the documentation lint"; then
 		'docs/serein/**/*.md' BRANDING.md README.md >/dev/null
 fi
 python3 tools/serein/check_file_size.py
+python3 tools/serein/check_cxx_pitfalls.py
 python3 tools/serein/check_boundaries.py
 python3 tools/serein/check_hook_namespaces.py
 python3 tools/serein/check_includes.py

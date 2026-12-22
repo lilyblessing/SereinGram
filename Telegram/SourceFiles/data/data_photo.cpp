@@ -7,6 +7,8 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 */
 #include "data/data_photo.h"
 
+#include "serein/hooks/media/zero_decode.h"
+
 #include "data/data_document.h"
 #include "data/data_session.h"
 #include "data/data_reply_preview.h"
@@ -337,6 +339,11 @@ void PhotoData::load(
 		Data::FileOrigin origin,
 		LoadFromCloudSetting fromCloud,
 		bool autoLoading) {
+	if (Serein::Hooks::Media::BlockNonContactMedia(
+			&session().data(),
+			origin)) {
+		return;
+	}
 	const auto valid = validSizeIndex(size);
 	const auto existing = existingSizeIndex(size);
 
@@ -536,6 +543,11 @@ bool PhotoData::hasVideoSmall() const {
 }
 
 void PhotoData::loadVideo(Data::PhotoSize size, Data::FileOrigin origin) {
+	if (Serein::Hooks::Media::BlockNonContactMedia(
+			&session().data(),
+			origin)) {
+		return;
+	}
 	if (!_videoSizes) {
 		return;
 	}

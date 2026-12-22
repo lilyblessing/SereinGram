@@ -64,6 +64,9 @@ jobs:
       - name: Owned source files stay within 1000 lines.
         run: python3 tools/serein/check_file_size.py
 
+      - name: Serein C++ avoids the pitfalls only MSVC reports.
+        run: python3 tools/serein/check_cxx_pitfalls.py
+
       - name: Module boundaries hold.
         run: python3 tools/serein/check_boundaries.py
 

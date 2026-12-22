@@ -2,6 +2,8 @@
 
 #include <gsl/pointers>
 
+class PeerData;
+
 namespace Data {
 class Session;
 } // namespace Data
@@ -15,6 +17,9 @@ class ViewRefresher final {
 public:
 	static void Attach(not_null<Main::Session*> session);
 	static void Refresh(Data::Session &data);
+	static void RefreshAffected(
+		Data::Session &data,
+		not_null<PeerData*> peer);
 
 };
 

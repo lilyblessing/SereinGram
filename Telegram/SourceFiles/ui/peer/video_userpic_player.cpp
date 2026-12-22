@@ -121,6 +121,10 @@ bool VideoUserpicPlayer::createStreaming(
 	_streamed = std::make_unique<Instance>(
 		photo->owner().streaming().sharedDocument(photo, origin),
 		nullptr);
+	if (!_streamed->valid()) {
+		clear();
+		return false;
+	}
 	_streamed->lockPlayer();
 	_streamed->player().updates(
 	) | rpl::on_next_error([=](Update &&update) {
@@ -130,10 +134,6 @@ bool VideoUserpicPlayer::createStreaming(
 	}, _streamed->lifetime());
 	if (_streamed->ready()) {
 		streamingReady(base::duplicate(_streamed->info()));
-	}
-	if (!_streamed->valid()) {
-		clear();
-		return false;
 	}
 	return true;
 }

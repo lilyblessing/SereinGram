@@ -73,6 +73,9 @@ const auto kMeta = BuildHelper({
 	builder.addSkip();
 	Filters::AddKeywordAlerts(builder);
 	EndSection(builder, tr::lng_serein_rules_alerts_about);
+	builder.addSkip();
+	AddToggle(builder, Filters::kToggleRows[0]);
+	EndSection(builder, tr::lng_serein_archive_non_contacts_about);
 });
 
 const SectionBuildMethod RulesSection::kBuild = kMeta.build;
